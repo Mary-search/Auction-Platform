@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load auction_tags %}
+
+{% block title %}Accueil — Domaine de l'État | Salle des Ventes Virtuelle Domaniale{% endblock %}
+
+{% block content %}
+<!-- 1. HERO SECTION (accueil.png) -->
+<section class="relative overflow-hidden bg-gradient-to-b from-white via-[#F8FAFC] to-[#F8FAFC] border-b border-slate-200/70">
+  <!-- Subtle Watermark Illustration on Right -->
+  <div class="pointer-events-none absolute inset-y-0 right-0 w-1/2 hidden lg:flex items-center justify-end opacity-[0.045] pr-10">
+    <svg class="w-[520px] h-[380px] text-[#0A1628]" viewBox="0 0 600 400" fill="currentColor">
+      <rect x="60" y="180" width="220" height="110" rx="18" />
+      <circle cx="115" cy="300" r="32" />
+      <circle cx="235" cy="300" r="32" />
+      <rect x="310" y="90" width="210" height="200" rx="14" />
+      <path d="M90 180 L140 120 L230 120 L270 180 Z" />
+      <rect x="340" y="120" width="150" height="80" rx="6" fill="white" />
+      <rect x="340" y="220" width="90" height="45" rx="6" fill="white" />
+    </svg>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 relative">
+    <div class="max-w-2xl">
+      <!-- Official Platform Badge -->
+      <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+        <span>Plateforme Officielle de l'État</span>
+      </span>
+
+      <h1 class="mt-5 text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#0A1628] tracking-tight leading-[1.08]">
+        La Salle des Ventes<br />
+        <span class="text-[#10B981]">Virtuelle</span> Domaniale
+      </h1>
+
+      <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
+        Participez aux enchères publiques de l'État marocain en toute transparence. Acquérez des biens mobiliers, véhicules et équipements professionnels via un processus numérisé, sécurisé et équitable.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3.5">
+        <a href="{% url 'lot_list' %}"
+           class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-sm font-semibold shadow-sm transition">
+          <span>Découvrir les lots</span>
+          <span>→</span>
+        </a>
+        <a href="{% url 'faq' %}"
+           class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold shadow-xs transition">
+          <span>Comment ça marche ?</span>
+          <span class="w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center text-slate-500">?</span>
+        </a>
+      </div>
+
+      <!-- KPI Stats -->
+      <div class="mt-12 pt-8 border-t border-slate-200/80 flex items-center gap-10">
+        <div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#0A1628] font-tabular">+2,500</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-1">Lots actifs</div>
+        </div>
+        <div class="h-10 w-px bg-slate-200"></div>
+        <div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#0A1628] font-tabular">100%</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-1">Transparence</div>
+        </div>
+        <div class="hidden sm:block h-10 w-px bg-slate-200"></div>
+        <div class="hidden sm:block">
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#10B981] font-tabular">{{ active_lots_count }}</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-1">En direct aujourd'hui</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. FEATURED LOTS BENTO GRID ("Lots en enchère") -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0A1628] tracking-tight">Lots en enchère</h2>
+      <p class="text-sm text-slate-500 mt-1">Découvrez les lots phares actuellement aux enchères.</p>
+    </div>
+    <a href="{% url 'lot_list' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A1628] hover:text-emerald-600 transition">
+      <span>Voir tout l'inventaire</span>
+      <span>→</span>
+    </a>
+  </div>
+
+  {% if main_featured %}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Large Hero Card (Left 6 Cols) -->
+      <a href="{% url 'lot_detail' main_featured.lot_code %}"
+         class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col group">
+        <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+          {% if main_featured.primary_image_url %}
+            <img src="{{ main_featured.primary_image_url }}" alt="{{ main_featured.title }}"
+                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          {% endif %}
+          <span x-data="countdownTimer('{{ main_featured.ends_at|date:'c' }}')"
+                class="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-xs font-mono-code font-semibold flex items-center gap-1.5">
+            <span>🕒</span>
+            <span x-text="remainingText"></span>
+          </span>
+        </div>
+
+        <div class="p-6 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono-code text-slate-400 font-semibold">{{ main_featured.lot_code }}</span>
+              <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
+                {{ main_featured.subcategory_badge|default:main_featured.category.badge_label }}
+              </span>
+            </div>
+            <h3 class="mt-2.5 text-xl sm:text-2xl font-bold text-[#0A1628] group-hover:text-emerald-700 transition">
+              {{ main_featured.title }}
+            </h3>
+          </div>
+
+          <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Enchère actuelle</span>
+            <span class="text-2xl font-extrabold text-emerald-600 font-mono-code">
+              {{ main_featured.display_price|format_mad }} MAD
+            </span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Right 6 Cols: 2 Small Top + 1 Wide Bottom -->
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        {% for lot in secondary_featured %}
+          <a href="{% url 'lot_detail' lot.lot_code %}"
+             class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group">
+            <div class="aspect-[16/10] bg-slate-100 overflow-hidden">
+              {% if lot.primary_image_url %}
+                <img src="{{ lot.primary_image_url }}" alt="{{ lot.title }}"
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              {% endif %}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="text-[11px] font-mono-code text-slate-400">{{ lot.lot_code }}</div>
+                <h3 class="mt-1 text-sm font-bold text-[#0A1628] line-clamp-1 group-hover:text-emerald-700 transition">{{ lot.title }}</h3>
+              </div>
+              <div class="mt-4 flex items-center justify-between text-xs">
+                <span class="font-bold text-[#0A1628] font-mono-code">{{ lot.display_price|format_mad_compact }} <span class="font-normal text-slate-500">MAD</span></span>
+                <span x-data="countdownTimer('{{ lot.ends_at|date:'c' }}', true)"
+                      :class="isUrgent ? 'text-amber-600 font-semibold' : 'text-slate-400'"
+                      class="inline-flex items-center gap-1 font-mono-code">
+                  <span>🕒</span>
+                  <span x-text="remainingText"></span>
+                </span>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+
+        {% if wide_featured %}
+          <a href="{% url 'lot_detail' wide_featured.lot_code %}"
+             class="sm:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group">
+            <div class="aspect-[21/9] bg-slate-100 overflow-hidden">
+              {% if wide_featured.primary_image_url %}
+                <img src="{{ wide_featured.primary_image_url }}" alt="{{ wide_featured.title }}"
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              {% endif %}
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="text-[11px] font-mono-code text-slate-400">{{ wide_featured.lot_code }}</div>
+                <h3 class="mt-1 text-base font-bold text-[#0A1628] group-hover:text-emerald-700 transition">{{ wide_featured.title }}</h3>
+              </div>
+              <div class="mt-4 flex items-center justify-between text-xs">
+                <span class="font-bold text-[#0A1628] font-mono-code text-sm">{{ wide_featured.display_price|format_mad_compact }} <span class="font-normal text-slate-500">MAD</span></span>
+                <span x-data="countdownTimer('{{ wide_featured.ends_at|date:'c' }}', true)"
+                      class="inline-flex items-center gap-1 text-slate-400 font-mono-code">
+                  <span>🕒</span>
+                  <span x-text="remainingText"></span>
+                </span>
+              </div>
+            </div>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    {% include "partials/components/empty_state.html" with title="Aucun lot phare en cours" subtitle="Consultez l'ensemble du catalogue pour découvrir les prochaines séances." %}
+  {% endif %}
+</section>
+
+<!-- 3. EXPLORE BY CATEGORY ("Explorer par catégorie") -->
+<section class="bg-white border-t border-slate-200/80 py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
+      <span>⊞ Nomenclatures Domaniales</span>
+    </span>
+
+    <div class="mt-3 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0A1628] tracking-tight">Explorer par catégorie</h2>
+        <p class="text-sm text-slate-500 mt-1">Accédez directement aux ventes domaniales selon la nature des biens.</p>
+      </div>
+      <a href="{% url 'lot_list' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A1628] hover:text-emerald-600 transition">
+        <span>Toutes les catégories</span>
+        <span>→</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+      {% for cat in home_categories %}
+        <a href="{% url 'lot_list' %}?category={{ cat.slug }}"
+           class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group">
+          <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+            {% if cat.image %}
+              <img src="{{ cat.image.url }}" alt="{{ cat.name }}"
+                   class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            {% endif %}
+            {% if cat.badge_label %}
+              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[11px] font-semibold">
+                {{ cat.badge_label }}
+              </span>
+            {% endif %}
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-[#0A1628] group-hover:text-emerald-700 transition">{{ cat.name }}</h3>
+              <p class="mt-1.5 text-xs text-slate-500 leading-relaxed line-clamp-3">{{ cat.description }}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0A1628]">
+              <span>Voir les lots</span>
+              <span>&rsaquo;</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

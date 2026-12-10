@@ -1,0 +1,26 @@
+<footer class="bg-[#0A1628] text-slate-300 mt-auto">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-800">
+      <a href="{% url 'home' %}" class="flex items-center gap-2.5 text-white font-bold text-sm">
+        <span class="w-7 h-7 rounded-md bg-white/10 border border-white/15 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-5 10 5H2z"/>
+          </svg>
+        </span>
+        <span>Domaine de l'État</span>
+      </a>
+
+      <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400">
+        <a href="{% url 'legal_notice' %}" class="hover:text-white transition">Mentions Légales</a>
+        <a href="{% url 'terms' %}" class="hover:text-white transition">Conditions Générales</a>
+        <a href="{% url 'payment_info' %}" class="hover:text-white transition">Paiement Sécurisé TGR/CMI</a>
+        <a href="{% url 'sitemap' %}" class="hover:text-white transition">Plan du site</a>
+        <a href="{% url 'contact' %}" class="hover:text-white transition">Contact</a>
+      </nav>
+    </div>
+
+    <div class="pt-6 text-center text-xs text-slate-500">
+      © 2026 Direction des Domaines de l'État - Royaume du Maroc. Tous droits réservés.
+    </div>
+  </div>
+</footer>

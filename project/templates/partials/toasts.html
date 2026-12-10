@@ -1,0 +1,36 @@
+<div x-data="toastManager()"
+     @domaine-toast.window="add($event.detail.message, $event.detail.type)"
+     class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+  {% if messages %}
+    {% for message in messages %}
+      <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5500)" x-transition
+           class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border bg-white
+                  {% if 'error' in message.tags %}border-red-200 text-red-900{% elif 'success' in message.tags %}border-emerald-200 text-emerald-900{% elif 'warning' in message.tags %}border-amber-200 text-amber-900{% else %}border-slate-200 text-slate-800{% endif %}">
+        <span class="mt-0.5 shrink-0 w-2 h-2 rounded-full {% if 'error' in message.tags %}bg-red-500{% elif 'success' in message.tags %}bg-emerald-500{% elif 'warning' in message.tags %}bg-amber-500{% else %}bg-[#0A1628]{% endif %}"></span>
+        <p class="text-xs sm:text-sm font-medium flex-1">{{ message }}</p>
+        <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 text-sm">&times;</button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <template x-for="toast in toasts" :key="toast.id">
+    <div x-transition
+         class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border bg-white"
+         :class="{
+           'border-emerald-200 text-emerald-900': toast.type === 'success',
+           'border-red-200 text-red-900': toast.type === 'error',
+           'border-amber-200 text-amber-900': toast.type === 'warning',
+           'border-slate-200 text-slate-800': toast.type === 'info'
+         }">
+      <span class="mt-1.5 shrink-0 w-2 h-2 rounded-full"
+            :class="{
+              'bg-emerald-500': toast.type === 'success',
+              'bg-red-500': toast.type === 'error',
+              'bg-amber-500': toast.type === 'warning',
+              'bg-[#0A1628]': toast.type === 'info'
+            }"></span>
+      <p class="text-xs sm:text-sm font-medium flex-1" x-text="toast.message"></p>
+      <button type="button" @click="remove(toast.id)" class="text-slate-400 hover:text-slate-600 text-sm">&times;</button>
+    </div>
+  </template>
+</div>

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+    <!-- Left User Account Sidebar (compte.png) -->
+    <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col">
+      <!-- User Identity Card -->
+      <div class="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80 flex items-center gap-3">
+        {% if request.user.avatar %}
+          <img src="{{ request.user.avatar.url }}" alt="Avatar" class="w-10 h-10 rounded-full object-cover shrink-0" />
+        {% else %}
+          <div class="w-10 h-10 rounded-full bg-[#0A1628] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            {{ request.user.get_display_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-[#0A1628] truncate">Mon compte</div>
+          <div class="text-[11px] font-medium flex items-center gap-1.5 mt-0.5
+                      {% if request.user.kyc_status == 'VERIFIED' %}text-emerald-700{% else %}text-amber-700{% endif %}">
+            <span class="w-1.5 h-1.5 rounded-full {% if request.user.kyc_status == 'VERIFIED' %}bg-emerald-500{% else %}bg-amber-500{% endif %}"></span>
+            <span>
+              {% if request.user.kyc_status == 'VERIFIED' %}Dossier vérifié{% else %}Vérification KYB en cours{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Links -->
+      <nav class="mt-4 space-y-1 text-xs font-semibold">
+        <a href="{% url 'account_dashboard' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'dashboard' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>⊞</span><span>Tableau de bord</span>
+        </a>
+        <a href="{% url 'account_profile' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'profile' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>👤</span><span>Mes informations</span>
+        </a>
+        <a href="{% url 'account_payments' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'payments' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>💳</span><span>Mes paiements</span>
+        </a>
+        <a href="{% url 'account_won_lots' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'won' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>🏆</span><span>Mes lots remportés</span>
+        </a>
+        <a href="{% url 'account_bids' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'bids' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>🔨</span><span>Mes Offres</span>
+        </a>
+        <a href="{% url 'account_documents' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'documents' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>📄</span><span>Mes documents</span>
+        </a>
+        <a href="{% url 'account_watchlist' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'watchlist' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>♡</span><span>Favoris</span>
+        </a>
+      </nav>
+
+      <div class="mt-8 pt-4 border-t border-slate-100 space-y-1 text-xs font-semibold">
+        <a href="{% url 'account_help' %}"
+           class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-[#0A1628]">
+          <span>?</span><span>Aide</span>
+        </a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-red-600 hover:bg-red-50">
+            <span>↪</span><span>Déconnexion</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="lg:col-span-9 space-y-6">
+      {% block dashboard_content %}{% endblock %}
+    </div>
+  </div>
+</section>
+{% endblock %}

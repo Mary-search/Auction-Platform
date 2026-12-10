@@ -1,0 +1,85 @@
+/* Domaine de l'État — Custom Design Tokens & Utility Styles */
+:root {
+  --brand-navy: #0A1628;
+  --brand-navy-hover: #15243D;
+  --brand-emerald: #10B981;
+  --brand-emerald-dark: #059669;
+  --brand-amber: #F59E0B;
+  --brand-amber-dark: #D97706;
+  --brand-red: #EF4444;
+  --bg-page: #F8FAFC;
+  --border-subtle: #E2E8F0;
+}
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: #0F172A;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-tabular,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Range Slider Styling for Price Filter */
+input[type="range"].domaine-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  outline: none;
+}
+
+input[type="range"].domaine-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #0A1628;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+}
+
+/* Custom subtle scrollbars */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+/* Alpine cloak */
+[x-cloak] {
+  display: none !important;
+}
+
+/* HTMX loading indicator */
+.htmx-indicator {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  opacity: 1;
+}

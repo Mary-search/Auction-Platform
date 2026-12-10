@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Création de Compte Particulier — Domaine de l'État{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+         x-data="{
+           eidSynced: true,
+           syncing: false,
+           cnie_number: '{{ form.cnie_number.value|default:"AB 123489" }}',
+           first_name_fr: '{{ form.first_name_fr.value|default:"Mehdi" }}',
+           last_name_fr: '{{ form.last_name_fr.value|default:"BENJELLOUN" }}',
+           first_name_ar: '{{ form.first_name_ar.value|default:"المهدي" }}',
+           last_name_ar: '{{ form.last_name_ar.value|default:"بن جلون" }}',
+           birth_date: '{{ form.birth_date.value|default:"1988-08-14" }}',
+           gender: '{{ form.gender.value|default:"M" }}',
+           cnie_expiry_date: '{{ form.cnie_expiry_date.value|default:"2032-05-28" }}',
+           address_fr: '{{ form.address_fr.value|default:"14, Avenue Mohammed VI, Souissi, Rabat" }}',
+           address_ar: '{{ form.address_ar.value|default:"14، شارع محمد السادس، السويسي، الرباط" }}',
+           password: '',
+           get strength() {
+             let s = 0;
+             if (this.password.length >= 8) s += 35;
+             if (/[A-Z]/.test(this.password)) s += 25;
+             if (/[0-9]/.test(this.password)) s += 20;
+             if (/[^A-Za-z0-9]/.test(this.password)) s += 20;
+             return Math.min(100, s);
+           },
+           get strengthLabel() {
+             if (this.strength >= 80) return 'Robuste';
+             if (this.strength >= 50) return 'Moyen';
+             return 'Faible';
+           },
+           async syncEid() {
+             this.syncing = true;
+             try {
+               const res = await fetch('{% url "eid_simulate" %}');
+               const data = await res.json();
+               this.cnie_number = data.cnie_raw;
+               this.first_name_fr = data.first_name_fr;
+               this.last_name_fr = data.last_name_fr;
+               this.first_name_ar = data.first_name_ar;
+               this.last_name_ar = data.last_name_ar;
+               this.birth_date = data.birth_date;
+               this.gender = data.gender;
+               this.cnie_expiry_date = data.cnie_expiry_date;
+               this.address_fr = data.address_fr;
+               this.address_ar = data.address_ar;
+               this.eidSynced = true;
+               if (window.showToast) window.showToast('Identité certifiée synchronisée via Mon e-ID (DGSN).', 'success');
+             } finally {
+               this.syncing = false;
+             }
+           }
+         }">
+  <nav class="text-xs text-slate-500 mb-3">
+    <a href="{% url 'home' %}" class="hover:text-[#0A1628]">Accueil</a> /
+    <a href="{% url 'register_choice' %}" class="hover:text-[#0A1628]">Créer un compte</a> /
+    <span class="font-semibold text-slate-700">Inscription Particulier</span>
+  </nav>
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1628]">Création de Compte Particulier</h1>
+      <p class="text-sm text-slate-500 mt-1">Direction des Domaines de l'État - Espace réservé aux Personnes Physiques (Citoyens marocains et résidents étrangers)</p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 self-start">
+      🛡 Portail Officiel Sécurisé
+    </span>
+  </div>
+
+  <!-- 2-Step Bar -->
+  <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-[#0A1628] text-white text-xs font-bold flex items-center justify-center">1</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 1</div><div class="text-xs font-bold text-[#0A1628]">Identification & Mon e-ID</div></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">2</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 2</div><div class="text-xs font-semibold text-slate-600">Identifiants de Connexion</div></div>
+    </div>
+  </div>
+
+  {% if form.errors %}
+    <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
+      <strong class="block">Veuillez corriger les erreurs ci-dessous :</strong>
+      {% for field, errs in form.errors.items %}
+        <div>• {{ field }} : {{ errs|join:", " }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+    <form method="post" class="lg:col-span-8 space-y-6">
+      {% csrf_token %}
+      <input type="hidden" name="eid_verified" :value="eidSynced ? 'on' : ''" />
+
+      <!-- Card 1: Mon e-ID / CNIE -->
+      <div class="bg-white rounded-2xl border-2 border-[#0A1628] p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center text-sm shrink-0">🪪</div>
+            <div>
+              <h2 class="text-base font-bold text-[#0A1628]">1. Identification Numérique Nationale (Mon e-ID / CNIE)</h2>
+              <p class="text-xs text-slate-500">Authentification certifiée par Tiers de Confiance National (DGSN / CNIE)</p>
+            </div>
+          </div>
+          <span x-show="eidSynced" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">
+            ● Authentifié par la DGSN / Mon e-ID
+          </span>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0A1628]">Tiers de confiance national (DGSN)</div>
+            <div class="text-xs text-slate-500">Identité certifiée via l'application gouvernementale <strong class="text-slate-700">Mon e-ID</strong></div>
+          </div>
+          <button type="button" @click="syncEid()"
+                  class="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-[#0A1628] transition shrink-0">
+            <span x-show="!syncing">✓ S'authentifier avec Mon e-ID (CNIE 2.0)</span>
+            <span x-show="syncing" x-cloak>Synchronisation...</span>
+          </button>
+        </div>
+
+        <!-- Certified Bilingual Fields Box -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/20 p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-emerald-100">
+            <span class="text-xs font-bold text-emerald-800">✓ Données certifiées récupérées via Mon e-ID</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-emerald-200 text-[10px] font-bold text-emerald-700">Synchronisé</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Type de document</span>
+              <input type="text" name="document_type" value="CNIE 2.0 (Biométrique)" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">N° carte nationale</span>
+              <input type="text" name="cnie_number" x-model="cnie_number" class="w-full font-bold font-mono-code text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Prénom (FR) <span class="text-red-500">*</span></span>
+              <input type="text" name="first_name_fr" x-model="first_name_fr" required class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200 text-right" dir="rtl">
+              <span class="text-slate-400 block text-[10px]">الاسم الشخصي (AR)</span>
+              <input type="text" name="first_name_ar" x-model="first_name_ar" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5 text-right" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Nom de famille (FR) <span class="text-red-500">*</span></span>
+              <input type="text" name="last_name_fr" x-model="last_name_fr" required class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200 text-right" dir="rtl">
+              <span class="text-slate-400 block text-[10px]">الاسم العائلي (AR)</span>
+              <input type="text" name="last_name_ar" x-model="last_name_ar" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5 text-right" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Date de naissance</span>
+              <input type="date" name="birth_date" x-model="birth_date" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200 flex items-center justify-between">
+              <span class="text-slate-400 text-[10px]">Genre / Sexe</span>
+              <div class="inline-flex gap-1">
+                <label class="cursor-pointer">
+                  <input type="radio" name="gender" value="M" x-model="gender" class="sr-only" />
+                  <span :class="gender === 'M' ? 'bg-[#0A1628] text-white' : 'bg-slate-100 text-slate-600'" class="px-2 py-1 rounded text-[11px] font-bold">Homme (M)</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="gender" value="F" x-model="gender" class="sr-only" />
+                  <span :class="gender === 'F' ? 'bg-[#0A1628] text-white' : 'bg-slate-100 text-slate-600'" class="px-2 py-1 rounded text-[11px] font-bold">Femme (F)</span>
+                </label>
+              </div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Nationalité / Pays</span>
+              <input type="text" name="nationality" value="Marocaine" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+              <input type="hidden" name="country" value="Maroc" />
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Date d'expiration</span>
+              <input type="date" name="cnie_expiry_date" x-model="cnie_expiry_date" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="sm:col-span-2 bg-white p-2.5 rounded-lg border border-slate-200">
+              <span class="text-slate-400 block text-[10px]">Adresse postale (FR)</span>
+              <input type="text" name="address_fr" x-model="address_fr" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5" />
+            </div>
+            <div class="sm:col-span-2 bg-white p-2.5 rounded-lg border border-slate-200 text-right" dir="rtl">
+              <span class="text-slate-400 block text-[10px]">العنوان البريدي (AR)</span>
+              <input type="text" name="address_ar" x-model="address_ar" class="w-full font-bold text-[#0A1628] focus:outline-none mt-0.5 text-right" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Credentials & Security -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center">🔒</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">2. Identifiants de Connexion & Sécurité</h2>
+            <p class="text-xs text-slate-500">Accès personnel pour participer aux enchères et validation des offres par SMS</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email de connexion <span class="text-red-500">*</span></label>
+          <input type="email" name="email" required value="{{ form.email.value|default:'' }}"
+                 placeholder="Ex : mehdi.benjelloun@email.ma"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone mobile (vérification SMS / OTP pour les enchères) <span class="text-red-500">*</span></label>
+          <input type="text" name="phone_number" required value="{{ form.phone_number.value|default:'' }}"
+                 placeholder="Ex : +212 6 12 34 56 78"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">Ce numéro recevra les codes OTP indispensables pour valider les dépôts de caution et les offres d'adjudication.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mot de passe <span class="text-red-500">*</span></label>
+            <input type="password" name="password" x-model="password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Confirmation du mot de passe <span class="text-red-500">*</span></label>
+            <input type="password" name="password_confirm" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <!-- Password Strength Meter -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span class="text-slate-700">Force du mot de passe : <span x-text="strengthLabel" :class="strength >= 80 ? 'text-emerald-600' : (strength >= 50 ? 'text-amber-600' : 'text-red-600')"></span></span>
+            <span class="font-mono-code" x-text="strength + '%'"></span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full transition-all duration-200"
+                 :class="strength >= 80 ? 'bg-emerald-500' : (strength >= 50 ? 'bg-amber-500' : 'bg-red-500')"
+                 :style="`width: ${strength}%`"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Au moins 8 caractères, une majuscule, un chiffre et un caractère spécial.</p>
+        </div>
+      </div>
+
+      <!-- Consent & Submit -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" name="accept_accuracy" checked required class="mt-0.5 rounded border-slate-300" />
+          <span>Je certifie sur l'honneur l'exactitude des informations fournies et atteste être majeur et capable juridiquement de participer aux adjudications publiques.</span>
+        </label>
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" name="accept_terms" checked required class="mt-0.5 rounded border-slate-300" />
+          <span>J'accepte sans réserve les <a href="{% url 'terms' %}" class="underline font-semibold">Conditions Générales d'Adhésion & d'Enchères</a> de la plateforme et le traitement CNDP.</span>
+        </label>
+        <div class="pt-3 flex items-center justify-between gap-3">
+          <button type="submit" name="action" value="draft" formnovalidate class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Enregistrer le brouillon
+          </button>
+          <button type="submit" name="action" value="submit" class="px-6 py-3 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+            Créer mon Compte →
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Right Info Sidebar -->
+    <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0A1628]">ⓘ Modalités d'accès particulier</h3>
+        <p class="text-xs text-slate-500">Veuillez prendre connaissance des conditions préalables d'éligibilité :</p>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">1. Validation Immédiate via Mon e-ID</div>
+          <p class="text-xs text-slate-500 mt-1">L'authentification certifiée par CNIE permet l'activation instantanée de votre espace sans dépôt de pièces papier.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">2. Participation aux Enchères Grand Public</div>
+          <p class="text-xs text-slate-500 mt-1">Accès direct aux enchères de véhicules, matériels et biens domaniaux après constitution de la caution.</p>
+        </div>
+        <div class="pt-4 border-t border-slate-100">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">📄 Prérequis & Éléments requis</div>
+          <ul class="text-xs text-slate-500 space-y-1.5 list-disc pl-4">
+            <li>CNIE marocaine biométrique valide ou Carte de Séjour</li>
+            <li>Compte bancaire ou moyen de paiement au Maroc (CB, Wafacash...)</li>
+            <li>Numéro de téléphone mobile actif pour OTP</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

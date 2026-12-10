@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Demande de Mise en Vente — Domaine de l'État{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <nav class="text-xs text-slate-500 mb-3">
+    <a href="{% url 'home' %}" class="hover:text-[#0A1628]">Accueil</a> / <span class="font-semibold text-slate-700">Demande de vente</span>
+  </nav>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1628]">Demande de Mise en Vente aux Enchères</h1>
+      <p class="text-sm text-slate-500 mt-1">Direction des Domaines de l'État - Soumission d'un dossier de vente de biens ou lots</p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 self-start">
+      🛡 Portail Officiel Sécurisé
+    </span>
+  </div>
+
+  <!-- Stepper -->
+  <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-[#0A1628] text-white text-xs font-bold flex items-center justify-center">1</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 1</div><div class="text-xs font-bold text-[#0A1628]">Administration & Origine</div></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-[#0A1628] text-white text-xs font-bold flex items-center justify-center">2</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 2</div><div class="text-xs font-bold text-[#0A1628]">Description des Biens</div></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center">3</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 3</div><div class="text-xs font-semibold text-slate-500">Pièces Justificatives</div></div>
+    </div>
+  </div>
+
+  <div class="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+    <form method="post" enctype="multipart/form-data" class="lg:col-span-8 space-y-6">
+      {% csrf_token %}
+      <!-- Card 1 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center font-bold">🏛</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">1. Administration Destinataire & Origine des Biens</h2>
+            <p class="text-xs text-slate-500">Sélectionnez l'entité destinataire et précisez la provenance légale des biens</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Administration destinataire <span class="text-red-500">*</span></label>
+          <select name="target_administration" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800">
+            <option>Délégation des Domaines de l'État - Rabat</option>
+            <option>Délégation des Domaines de l'État - Casablanca</option>
+            <option>Délégation des Domaines de l'État - Tanger</option>
+            <option>Délégation des Domaines de l'État - Marrakech</option>
+            <option>Délégation des Domaines de l'État - Fès</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Source / Origine des produits <span class="text-red-500">*</span></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {% for src in "Confiscation judiciaire,Succession vacante,Bien abandonné / Épave,Réforme administrative,Saisie douanière,Autre origine légale"|make_list %}{% endfor %}
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Confiscation judiciaire" required /> <span>Confiscation judiciaire</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Succession vacante" /> <span>Succession vacante</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Bien abandonné / Épave" /> <span>Bien abandonné / Épave</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Réforme administrative" checked /> <span>Réforme administrative</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Saisie douanière" /> <span>Saisie douanière</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer"><input type="radio" name="legal_source" value="Autre origine légale" /> <span>Autre origine légale</span></label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Référence du dossier / Jugement / PV <span class="text-red-500">*</span></label>
+            <input type="text" name="dossier_reference" required placeholder="Ex : PV-2026-4589 / Jugement N° 124" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Date de la décision / constatation <span class="text-red-500">*</span></label>
+            <input type="date" name="decision_date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center font-bold">👤</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">2. Informations sur le Demandeur / Entité</h2>
+            <p class="text-xs text-slate-500">Coordonnées de la personne physique, morale ou administration soumissionnaire</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nom complet / Raison sociale <span class="text-red-500">*</span></label>
+            <input type="text" name="requester_name" required placeholder="Ex : Ahmed Benali / Société..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">CIN / ICE <span class="text-red-500">*</span></label>
+            <input type="text" name="requester_cin_ice" required placeholder="Ex : AB123456 ou 002849102000045" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone <span class="text-red-500">*</span></label>
+            <input type="text" name="requester_phone" required placeholder="Ex : +212 6 00 00 00 00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email <span class="text-red-500">*</span></label>
+            <input type="email" name="requester_email" required placeholder="Ex : contact@exemple.ma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center font-bold">📦</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">3. Description des Produits / Lots à Vendre</h2>
+            <p class="text-xs text-slate-500">Caractéristiques, quantité et localisation des biens proposés à l'adjudication</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs p-3.5 rounded-xl border border-slate-200">
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Véhicules & Matériel Roulant" /> Véhicules & Matériel Roulant</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Immobilier & Foncier" /> Immobilier & Foncier</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Mobilier & Bureautique" /> Mobilier & Bureautique</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Matériel Informatique" /> Matériel Informatique</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Matériel réformé" /> Matériel réformé</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="categories" value="Autres" /> Autres</label>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lieu de stockage / Localisation actuelle <span class="text-red-500">*</span></label>
+          <input type="text" name="storage_location" required placeholder="Ex : Dépôt régional des Domaines, Zone Industrielle, Rabat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Description détaillée des biens <span class="text-red-500">*</span></label>
+          <textarea name="description" rows="4" required placeholder="Décrivez l'état général, les quantités et les caractéristiques principales..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center font-bold">📄</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">4. Documents & Pièces Justificatives</h2>
+            <p class="text-xs text-slate-500">Joignez les pièces justificatives attestant l'origine et la consistance des biens</p>
+          </div>
+        </div>
+        <label class="block border-2 border-dashed border-slate-300 hover:border-[#0A1628] rounded-xl p-8 text-center cursor-pointer transition bg-slate-50/50">
+          <input type="file" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png" class="hidden" />
+          <div class="text-sm font-semibold text-[#0A1628]">Glissez-déposez vos fichiers ici ou cliquez pour parcourir</div>
+          <div class="text-xs text-slate-400 mt-1">Formats acceptés : PDF, JPG, PNG (max 10 Mo par fichier)</div>
+        </label>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span>✓ Fiches descriptives ou techniques des biens</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Obligatoire</span>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span>✓ Inventaire détaillé des biens</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Obligatoire</span>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span>🖼 Photos des produits</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Recommandé</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" required class="mt-0.5 rounded border-slate-300" />
+          <span>Je certifie sur l'honneur l'exactitude des renseignements fournis ainsi que l'authenticité des pièces justificatives jointes au présent dossier de mise en vente.</span>
+        </label>
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" required class="mt-0.5 rounded border-slate-300" />
+          <span>J'accepte sans réserve les <a href="{% url 'terms' %}" class="underline font-semibold">Conditions Générales de Mise en Vente & d'Enchères</a> de la plateforme.</span>
+        </label>
+        <div class="pt-3 flex items-center justify-between gap-3">
+          <button type="submit" name="action" value="draft" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Enregistrer le brouillon
+          </button>
+          <button type="submit" name="action" value="submit" class="px-6 py-3 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+            Soumettre la demande de vente →
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Right Info Sidebar -->
+    <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0A1628]">ⓘ Modalités de soumission</h3>
+        <p class="text-xs text-slate-500">Veuillez prendre connaissance des étapes de traitement et de validation de votre demande :</p>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">1. Examen du Dossier</div>
+          <p class="text-xs text-slate-500 mt-1">Vérification juridique et de l'origine des biens par l'administration choisie.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">2. Expertise & Évaluation</div>
+          <p class="text-xs text-slate-500 mt-1">Validation des lots et estimation des mises à prix avant la programmation des ventes.</p>
+        </div>
+        <div class="pt-4 border-t border-slate-100 text-xs space-y-1.5">
+          <div class="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Assistance dédiée</div>
+          <div class="font-semibold text-[#0A1628]">📞 +212 (0) 5 37 21 50 00</div>
+          <div class="text-slate-600">✉ adjudication.entreprises@finances.gov.ma</div>
+          <a href="{% url 'faq' %}" class="inline-block pt-1 font-semibold text-[#0A1628] hover:underline">Consulter le guide de mise en vente →</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

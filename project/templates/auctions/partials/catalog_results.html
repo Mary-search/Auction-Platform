@@ -1,0 +1,21 @@
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+  <div class="text-xs font-bold uppercase tracking-wider text-slate-700">
+    Catalogue des lots en adjudication directe
+    <span class="font-normal normal-case text-slate-500">(Affichage de {{ lot_rows|length }} sur {{ total_count }} lots)</span>
+  </div>
+  <div class="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
+    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    <span>Flux des offres synchronisé en temps réel</span>
+  </div>
+</div>
+
+{% if lot_rows %}
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    {% for row in lot_rows %}
+      {% include "partials/components/lot_card.html" with lot=row.lot user_bid_state=row.user_bid_state is_watchlisted=row.is_watchlisted %}
+    {% endfor %}
+  </div>
+  {% include "partials/components/pagination.html" with page_obj=page_obj query_string=query_string %}
+{% else %}
+  {% include "partials/components/empty_state.html" with title="Aucun lot trouvé" subtitle="Modifiez vos filtres de recherche ou réinitialisez le catalogue pour afficher tous les lots actifs." cta_url="/lots/" cta_label="Réinitialiser les filtres" %}
+{% endif %}

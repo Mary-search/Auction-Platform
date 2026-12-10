@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ ui_lang|default:'fr' }}" dir="{% if is_rtl %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Domaine de l'État — Salle des Ventes Virtuelle Domaniale{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#0A1628',
+              900: '#0A1628',
+              800: '#15243D',
+              700: '#1E3252',
+            },
+            emerald: {
+              DEFAULT: '#10B981',
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+            },
+            surface: '#F8FAFC',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}" />
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans">
+
+  {% include "partials/toasts.html" %}
+
+  {% block layout %}
+    {% include "partials/navbar.html" %}
+    <main class="flex-1">
+      {% block content %}{% endblock %}
+    </main>
+    {% include "partials/footer.html" %}
+  {% endblock %}
+
+  <!-- Global HTMX Modal Root -->
+  <div id="modal-root"></div>
+
+  <script>
+    document.body.addEventListener('htmx:configRequest', function (event) {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      if (match) {
+        event.detail.headers['X-CSRFToken'] = match[1];
+      }
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

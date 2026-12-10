@@ -1,0 +1,113 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Mes informations & Paramètres — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+    <div>
+      <h1 class="text-xl font-extrabold text-[#0A1628]">Mes informations & Paramètres</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Compte {{ request.user.get_account_type_display }} • {{ request.user.email }}</p>
+    </div>
+    {% if request.user.eid_verified %}
+      {% include "partials/components/badge.html" with label="Mon e-ID Vérifié" tone="green" dot=True %}
+    {% else %}
+      {% include "partials/components/badge.html" with label="KYB en cours" tone="amber" dot=True %}
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="mt-6 space-y-5">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="profile" />
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Prénom</label>
+        <input type="text" name="first_name" value="{{ request.user.first_name }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nom</label>
+        <input type="text" name="last_name" value="{{ request.user.last_name }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone mobile (OTP)</label>
+        <input type="text" name="phone_number" value="{{ request.user.phone_number }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Langue préférée</label>
+        <select name="preferred_language" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+          <option value="fr" {% if request.user.preferred_language == 'fr' %}selected{% endif %}>Français (FR)</option>
+          <option value="ar" {% if request.user.preferred_language == 'ar' %}selected{% endif %}>العربية (AR)</option>
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Photo de profil</label>
+        <input type="file" name="avatar" accept="image/*" class="text-xs text-slate-600" />
+      </div>
+    </div>
+
+    {% if request.user.individual_profile %}
+      <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Prénom (CNIE)</label>
+          <input type="text" name="ind_first_name_fr" value="{{ request.user.individual_profile.first_name_fr }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nom (CNIE)</label>
+          <input type="text" name="ind_last_name_fr" value="{{ request.user.individual_profile.last_name_fr }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse postale</label>
+          <input type="text" name="ind_address_fr" value="{{ request.user.individual_profile.address_fr }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+    {% elif request.user.company_profile %}
+      <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Raison Sociale</label>
+          <input type="text" name="comp_name" value="{{ request.user.company_profile.company_name }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse siège</label>
+          <input type="text" name="comp_address" value="{{ request.user.company_profile.address_line1 }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ville</label>
+          <input type="text" name="comp_city" value="{{ request.user.company_profile.city }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="flex justify-end">
+      <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+        Enregistrer les modifications
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Security / Password Change -->
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <h2 class="text-base font-bold text-[#0A1628] mb-4">Sécurité & Mot de passe</h2>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="password" />
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mot de passe actuel</label>
+      <input type="password" name="old_password" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nouveau mot de passe</label>
+      <input type="password" name="new_password1" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1.5">Confirmation</label>
+      <input type="password" name="new_password2" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+    </div>
+    <div class="sm:col-span-3 flex justify-end">
+      <button type="submit" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-[#0A1628]">
+        Mettre à jour le mot de passe
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

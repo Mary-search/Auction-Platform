@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}Création de Compte Entreprise & Adhésion — Domaine de l'État{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+         x-data="{
+           eidSynced: true,
+           rep_full_name: '{{ form.rep_full_name.value|default:"BESALEM Ahmad" }}',
+           rep_cnie: '{{ form.rep_cnie.value|default:"AB 123489" }}',
+           password: '',
+           get strength() {
+             let s = 0;
+             if (this.password.length >= 8) s += 35;
+             if (/[A-Z]/.test(this.password)) s += 25;
+             if (/[0-9]/.test(this.password)) s += 20;
+             if (/[^A-Za-z0-9]/.test(this.password)) s += 20;
+             return Math.min(100, s);
+           },
+           async syncRepEid() {
+             const res = await fetch('{% url "eid_simulate" %}');
+             const data = await res.json();
+             this.rep_full_name = data.rep_full_name;
+             this.rep_cnie = data.cnie_raw;
+             this.eidSynced = true;
+             if (window.showToast) window.showToast('Représentant légal vérifié via Mon e-ID.', 'success');
+           }
+         }">
+  <nav class="text-xs text-slate-500 mb-3">
+    <a href="{% url 'home' %}" class="hover:text-[#0A1628]">Accueil</a> /
+    <a href="{% url 'register_choice' %}" class="hover:text-[#0A1628]">Créer un compte</a> /
+    <span class="font-semibold text-slate-700">Inscription Entreprise</span>
+  </nav>
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0A1628]">Création de Compte Entreprise & Adhésion</h1>
+      <p class="text-sm text-slate-500 mt-1">Direction des Domaines de l'État - Espace réservé aux Personnes Morales & Sociétés de droit marocain ou étranger</p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 self-start">
+      🛡 Portail Officiel Sécurisé
+    </span>
+  </div>
+
+  <!-- 3-Step Bar -->
+  <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-[#0A1628] text-white text-xs font-bold flex items-center justify-center">1</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 1</div><div class="text-xs font-bold text-[#0A1628]">Informations & Adresse</div></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-[#0A1628] text-white text-xs font-bold flex items-center justify-center">2</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 2</div><div class="text-xs font-bold text-[#0A1628]">Identifiants de Connexion</div></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">3</span>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400">Étape 3</div><div class="text-xs font-semibold text-slate-600">Représentant Légal & e-ID</div></div>
+    </div>
+  </div>
+
+  {% if form.errors %}
+    <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
+      <strong class="block">Veuillez corriger les champs suivants :</strong>
+      {% for field, errs in form.errors.items %}
+        <div>• {{ field }} : {{ errs|join:", " }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+    <form method="post" class="lg:col-span-8 space-y-6">
+      {% csrf_token %}
+      <input type="hidden" name="eid_verified" :value="eidSynced ? 'on' : ''" />
+
+      <!-- 1. Informations de l'Entreprise -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center">🏢</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">1. Informations de l'Entreprise</h2>
+            <p class="text-xs text-slate-500">Données juridiques et fiscales relatives à la personne morale</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Forme Juridique <span class="text-red-500">*</span></label>
+            <select name="legal_form" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+              <option>SARL (Société à Responsabilité Limitée)</option>
+              <option>SA (Société Anonyme)</option>
+              <option>SAS (Société par Actions Simplifiée)</option>
+              <option>SNC / SCS</option>
+              <option>Auto-entrepreneur / Personne Morale</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Identifiant Commun de l'Entreprise (ICE) <span class="text-red-500">*</span></label>
+            <input type="text" name="ice_number" required maxlength="15" minlength="15" value="{{ form.ice_number.value|default:'' }}"
+                   placeholder="Ex : 002849102000045 (15 chiffres)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Raison Sociale / Dénomination Complète <span class="text-red-500">*</span></label>
+            <input type="text" name="company_name" required value="{{ form.company_name.value|default:'' }}"
+                   placeholder="Ex : NB LOGISTIQUE & TRAVAUX SARL" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">N° Registre de Commerce (RC) <span class="text-red-500">*</span></label>
+            <input type="text" name="rc_number" required value="{{ form.rc_number.value|default:'' }}" placeholder="Ex : 148920" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tribunal de Commerce / Ville RC <span class="text-red-500">*</span></label>
+            <select name="rc_city" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+              <option>Rabat</option><option>Casablanca</option><option>Tanger</option><option>Marrakech</option><option>Fès</option><option>Agadir</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Identifiant Fiscal (IF) <span class="text-red-500">*</span></label>
+            <input type="text" name="if_number" required value="{{ form.if_number.value|default:'' }}" placeholder="Ex : 45892341" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Numéro d'affiliation CNSS</label>
+            <input type="text" name="cnss_number" value="{{ form.cnss_number.value|default:'' }}" placeholder="Ex : 7892341" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Secteur d'activité principal <span class="text-red-500">*</span></label>
+            <select name="sector" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+              <option>Bâtiment, Travaux Publics & Génie Civil (BTP)</option>
+              <option>Transport & Logistique</option>
+              <option>Commerce, Import / Export</option>
+              <option>Technologies de l'Information & Télécoms</option>
+              <option>Industrie & Équipements</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Coordonnées & Siège Social -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center">📍</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">2. Coordonnées & Siège Social</h2>
+            <p class="text-xs text-slate-500">Adresse légale et contacts institutionnels de la structure</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse du siège social (Ligne 1) <span class="text-red-500">*</span></label>
+            <input type="text" name="address_line1" required value="{{ form.address_line1.value|default:'' }}" placeholder="Ex : Boulevard Annakhil, Immeuble Horizon 3..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Complément d'adresse (Ligne 2)</label>
+            <input type="text" name="address_line2" value="{{ form.address_line2.value|default:'' }}" placeholder="Ex : B.P. 10240, 4ème étage..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ville <span class="text-red-500">*</span></label>
+            <input type="text" name="city" required value="{{ form.city.value|default:'' }}" placeholder="Ex : Rabat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Code Postal <span class="text-red-500">*</span></label>
+            <input type="text" name="postal_code" required value="{{ form.postal_code.value|default:'' }}" placeholder="Ex : 10100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone standard fixe <span class="text-red-500">*</span></label>
+            <input type="text" name="landline_phone" required value="{{ form.landline_phone.value|default:'' }}" placeholder="Ex : +212 5 37 00 00 00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email officiel de l'entreprise <span class="text-red-500">*</span></label>
+            <input type="email" name="official_email" required value="{{ form.official_email.value|default:'' }}" placeholder="Ex : contact@entreprise.ma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Identifiants -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-[#0A1628] flex items-center justify-center">🔒</div>
+          <div>
+            <h2 class="text-base font-bold text-[#0A1628]">3. Identifiants de Connexion & Sécurité</h2>
+            <p class="text-xs text-slate-500">Accès principal pour soumettre des offres et gérer les dépôts de caution</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Administrateur (Identifiant de connexion) <span class="text-red-500">*</span></label>
+          <input type="email" name="email" required value="{{ form.email.value|default:'' }}" placeholder="Ex : admin@entreprise.ma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mot de passe <span class="text-red-500">*</span></label>
+            <input type="password" name="password" x-model="password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Confirmation du mot de passe <span class="text-red-500">*</span></label>
+            <input type="password" name="password_confirm" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>Force du mot de passe</span>
+            <span x-text="strength + '%'"></span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full bg-emerald-500 transition-all" :style="`width: ${strength}%`"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Représentant Légal -->
+      <div class="bg-white rounded-2xl border-2 border-[#0A1628] p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#0A1628] text-white flex items-center justify-center">🪪</div>
+            <div>
+              <h2 class="text-base font-bold text-[#0A1628]">4. Identification du Représentant Légal</h2>
+              <p class="text-xs text-slate-500">Authentification certifiée par Tiers de Confiance National (DGSN / CNIE 2.0)</p>
+            </div>
+          </div>
+          <span x-show="eidSynced" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+            ● Vérifié par la DGSN / Mon e-ID
+          </span>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-600">
+            <strong class="block text-[#0A1628] uppercase text-[11px]">Tiers de Confiance National</strong>
+            Identité certifiée via l'application gouvernementale <strong>Mon e-ID</strong>
+          </div>
+          <button type="button" @click="syncRepEid()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-[#0A1628] hover:bg-slate-100">
+            ✓ S'authentifier avec Mon e-ID (CNIE 2.0)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nom & Prénom du Représentant Légal <span class="text-red-500">*</span></label>
+            <input type="text" name="rep_full_name" x-model="rep_full_name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">N° CNIE (Carte Nationale)</label>
+            <input type="text" name="rep_cnie" x-model="rep_cnie" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Qualité / Mandat Social <span class="text-red-500">*</span></label>
+            <select name="rep_role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+              <option>Gérant / Dirigeant Légal</option>
+              <option>Président Directeur Général (PDG)</option>
+              <option>Mandataire dûment habilité</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone Mobile Sécurisé (OTP) <span class="text-red-500">*</span></label>
+            <input type="text" name="rep_mobile_otp" required value="{{ form.rep_mobile_otp.value|default:'' }}" placeholder="Ex : +212 6 00 00 00 00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Consent & Submit -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" name="accept_accuracy" checked required class="mt-0.5 rounded border-slate-300" />
+          <span>Je certifie sur l'honneur l'exactitude des renseignements fournis et atteste être le représentant légal dûment habilité.</span>
+        </label>
+        <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" name="accept_terms" checked required class="mt-0.5 rounded border-slate-300" />
+          <span>J'accepte sans réserve les <a href="{% url 'terms' %}" class="underline font-semibold">Conditions Générales d'Adhésion & d'Enchères</a>.</span>
+        </label>
+        <div class="pt-3 flex items-center justify-between gap-3">
+          <button type="submit" name="action" value="draft" formnovalidate class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Enregistrer le brouillon
+          </button>
+          <button type="submit" name="action" value="submit" class="px-6 py-3 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+            Créer le Compte Entreprise & Accéder aux Enchères →
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Right Info Sidebar -->
+    <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0A1628]">ⓘ Modalités & Accès Professionnel</h3>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">1. Validation Manuelle Préalable</div>
+          <p class="text-xs text-slate-500 mt-1">La création du compte entreprise fait l'objet d'une vérification juridique des pièces par la Direction des Domaines de l'État.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-bold text-[#0A1628]">2. Accès Intégral & Lots Professionnels</div>
+          <p class="text-xs text-slate-500 mt-1">Accès complet aux ventes publiques, y compris les lots réservés exclusivement aux entreprises.</p>
+        </div>
+        <div class="pt-4 border-t border-slate-100 text-xs space-y-1.5">
+          <div class="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Assistance dédiée aux entreprises</div>
+          <div class="font-semibold text-[#0A1628]">📞 +212 (0) 5 37 21 50 00</div>
+          <div class="text-slate-600">✉ adjudication.entreprises@finances.gov.ma</div>
+          <a href="{% url 'faq' %}" class="inline-block pt-1 font-semibold text-[#0A1628] hover:underline">Consulter le guide de l'adjudicateur professionnel →</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

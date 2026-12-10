@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% load auction_tags %}
+
+{% block title %}Catalogue des Lots — Domaine de l'État{% endblock %}
+
+{% block content %}
+<!-- Dark Navy Session Banner (liste-lots-deconnecté.png / liste-lots-connecté.png) -->
+<section class="bg-[#0A1628] text-white border-b border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Salle Ouverte / En Direct
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-semibold">
+            {{ total_count }} Lots affichés
+          </span>
+          {% if active_session %}
+            <span class="inline-flex items-center gap-1 text-slate-300">
+              <span>📍</span>
+              <span>{{ active_session.location_summary }}</span>
+            </span>
+          {% endif %}
+        </div>
+
+        <h1 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          {% if active_session %}{{ active_session.title }}{% else %}Vente aux Enchères Publique - Mobilier, Informatique & Véhicules{% endif %}
+        </h1>
+        <p class="mt-1 text-xs sm:text-sm text-slate-400">
+          Session officielle {% if active_session %}{{ active_session.session_code }}{% else %}#2024-MAR-08{% endif %}
+        </p>
+      </div>
+
+      {% if active_session %}
+        <div x-data="countdownTimer('{{ active_session.closes_at|date:'c' }}')"
+             class="shrink-0 bg-white/5 border border-white/15 rounded-xl px-5 py-3.5 flex items-center gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Clôture globale dans</div>
+            <div class="text-xl font-extrabold font-mono-code text-white tracking-wider" x-text="remainingText">02:45:18</div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Search & Sort Bar aligned bottom right -->
+    <form id="banner-search-form" method="get" action="{% url 'lot_list' %}"
+          class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+      {% for cat_slug in selected_categories %}<input type="hidden" name="category" value="{{ cat_slug }}">{% endfor %}
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      {% if region_filter %}<input type="hidden" name="region" value="{{ region_filter }}">{% endif %}
+      {% for dep_id in selected_depots %}<input type="hidden" name="depot" value="{{ dep_id }}">{% endfor %}
+
+      <div class="relative w-full sm:w-72">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" placeholder="Rechercher marque, lot..."
+               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+      </div>
+
+      <select name="sort" onchange="this.form.submit()"
+              class="px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <option value="price_asc" class="text-slate-900" {% if sort_by == 'price_asc' %}selected{% endif %}>Trier: Offre croissante</option>
+        <option value="price_desc" class="text-slate-900" {% if sort_by == 'price_desc' %}selected{% endif %}>Trier: Offre décroissante</option>
+        <option value="ending_soon" class="text-slate-900" {% if sort_by == 'ending_soon' %}selected{% endif %}>Trier: Clôture imminente</option>
+        <option value="most_bids" class="text-slate-900" {% if sort_by == 'most_bids' %}selected{% endif %}>Trier: Plus d'offres</option>
+        <option value="newest" class="text-slate-900" {% if sort_by == 'newest' %}selected{% endif %}>Trier: Plus récents</option>
+      </select>
+    </form>
+  </div>
+</section>
+
+<!-- Main Catalog Layout -->
+<section x-data="{ mobileFilters: false }" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Mobile Filters Toggle -->
+  <div class="lg:hidden mb-4">
+    <button type="button" @click="mobileFilters = !mobileFilters"
+            class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-[#0A1628]">
+      <span>Filtres de recherche</span>
+      <span x-text="mobileFilters ? 'Masquer ▲' : 'Afficher ▼'" class="text-xs text-slate-500"></span>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+    <!-- Left Sidebar Filters -->
+    <aside :class="mobileFilters ? 'block' : 'hidden lg:block'"
+           class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0A1628]">
+          <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+          </svg>
+          <span>Filtres de recherche</span>
+        </div>
+        <a href="{% url 'lot_list' %}" class="text-xs font-semibold text-blue-600 hover:underline">Réinitialiser</a>
+      </div>
+
+      <form method="get" action="{% url 'lot_list' %}"
+            hx-get="{% url 'lot_list' %}" hx-target="#catalog-results" hx-push-url="true"
+            x-data="{ minPrice: {{ price_min|default:0 }}, maxPrice: {{ price_max|default:500000 }}, datePreset: '{{ date_preset }}' }"
+            class="space-y-6 mt-5">
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        <input type="hidden" name="sort" value="{{ sort_by }}">
+
+        <!-- Catégorie de bien -->
+        <div>
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">Catégorie de bien</h3>
+          <div class="space-y-2.5">
+            {% for cat in categories_with_counts %}
+              <label class="flex items-center justify-between gap-2 cursor-pointer text-xs text-slate-700 hover:text-[#0A1628]">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <input type="checkbox" name="category" value="{{ cat.slug }}"
+                         {% if cat.slug in selected_categories %}checked{% endif %}
+                         class="w-4 h-4 rounded border-slate-300 text-[#0A1628] focus:ring-[#0A1628]" />
+                  <span class="truncate font-medium">{{ cat.name }}</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-500">{{ cat.live_count }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Statut de la vente -->
+        <div class="pt-5 border-t border-slate-100">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">Statut de la vente</h3>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2.5 cursor-pointer px-3 py-2 rounded-lg border text-xs font-medium {% if status_filter == 'all' %}border-emerald-500 bg-emerald-50/40 text-emerald-800{% else %}border-transparent hover:bg-slate-50 text-slate-700{% endif %}">
+              <input type="radio" name="status" value="all" {% if status_filter == 'all' %}checked{% endif %} class="text-emerald-600 focus:ring-emerald-500" />
+              <span>Toutes les ventes</span>
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer px-3 py-2 rounded-lg border text-xs font-medium {% if status_filter == 'live' %}border-emerald-500 bg-emerald-50/40 text-emerald-800{% else %}border-transparent hover:bg-slate-50 text-slate-700{% endif %}">
+              <span class="flex items-center gap-2.5">
+                <input type="radio" name="status" value="live" {% if status_filter == 'live' %}checked{% endif %} class="text-emerald-600 focus:ring-emerald-500" />
+                <span>En cours (En direct)</span>
+              </span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer px-3 py-2 rounded-lg border text-xs font-medium {% if status_filter == 'upcoming' %}border-emerald-500 bg-emerald-50/40 text-emerald-800{% else %}border-transparent hover:bg-slate-50 text-slate-700{% endif %}">
+              <input type="radio" name="status" value="upcoming" {% if status_filter == 'upcoming' %}checked{% endif %} class="text-emerald-600 focus:ring-emerald-500" />
+              <span>À venir (Prochainement)</span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer px-3 py-2 rounded-lg border text-xs font-medium {% if status_filter == 'closed' %}border-emerald-500 bg-emerald-50/40 text-emerald-800{% else %}border-transparent hover:bg-slate-50 text-slate-700{% endif %}">
+              <input type="radio" name="status" value="closed" {% if status_filter == 'closed' %}checked{% endif %} class="text-emerald-600 focus:ring-emerald-500" />
+              <span>Clôturée</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Localisation -->
+        <div class="pt-5 border-t border-slate-100">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">Localisation</h3>
+          <select name="region" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0A1628]">
+            <option value="">Toutes les régions</option>
+            {% for reg in regions %}
+              <option value="{{ reg }}" {% if region_filter == reg %}selected{% endif %}>{{ reg }}</option>
+            {% endfor %}
+          </select>
+
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {% for dep in depots_with_counts %}
+              <label class="cursor-pointer">
+                <input type="checkbox" name="depot" value="{{ dep.id }}" class="sr-only peer" {% if dep.id|stringformat:'s' in selected_depots %}checked{% endif %} />
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition
+                             border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-[#0A1628] peer-checked:text-white peer-checked:border-[#0A1628]">
+                  {{ dep.name }} ({{ dep.live_count }})
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Date de vente -->
+        <div class="pt-5 border-t border-slate-100">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">Date de vente</h3>
+          <input type="hidden" name="date_preset" :value="datePreset" />
+          <div class="grid grid-cols-3 gap-1.5 mb-3">
+            <button type="button" @click="datePreset = (datePreset === 'today' ? '' : 'today')"
+                    :class="datePreset === 'today' ? 'bg-[#0A1628] text-white border-[#0A1628]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                    class="py-1.5 rounded-lg border text-[11px] font-semibold transition">Aujourd'hui</button>
+            <button type="button" @click="datePreset = (datePreset === 'week' ? '' : 'week')"
+                    :class="datePreset === 'week' ? 'bg-[#0A1628] text-white border-[#0A1628]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                    class="py-1.5 rounded-lg border text-[11px] font-semibold transition">Cette semaine</button>
+            <button type="button" @click="datePreset = (datePreset === 'month' ? '' : 'month')"
+                    :class="datePreset === 'month' ? 'bg-[#0A1628] text-white border-[#0A1628]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                    class="py-1.5 rounded-lg border text-[11px] font-semibold transition">Ce mois-ci</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Du</label>
+              <input type="date" name="date_from" value="{{ date_from }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Au</label>
+              <input type="date" name="date_to" value="{{ date_to }}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Plage de prix -->
+        <div class="pt-5 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Plage de prix (MAD)</h3>
+            <span class="text-[11px] font-mono-code font-semibold text-slate-600" x-text="Math.round(minPrice/1000) + 'k - ' + Math.round(maxPrice/1000) + 'k'"></span>
+          </div>
+          <input type="range" min="0" max="500000" step="5000" x-model="maxPrice" class="w-full domaine-range mb-3" />
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div class="relative">
+              <input type="number" name="price_min" x-model="minPrice" class="w-full pl-2.5 pr-9 py-1.5 rounded-lg border border-slate-200 text-xs font-mono-code text-slate-800" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 font-semibold">MAD</span>
+            </div>
+            <div class="relative">
+              <input type="number" name="price_max" x-model="maxPrice" class="w-full pl-2.5 pr-9 py-1.5 rounded-lg border border-slate-200 text-xs font-mono-code text-slate-800" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 font-semibold">MAD</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold transition shadow-xs">
+          ✓ Appliquer les filtres
+        </button>
+      </form>
+    </aside>
+
+    <!-- Main Results Grid -->
+    <div id="catalog-results" class="lg:col-span-9">
+      {% include "auctions/partials/catalog_results.html" %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    try {
+      const ws = new WebSocket(proto + window.location.host + '/ws/catalogue/');
+      ws.onmessage = function (e) {
+        const data = JSON.parse(e.data);
+        const card = document.querySelector(`[data-lot-code="${data.lot_code}"]`);
+        if (!card) return;
+        const priceEl = card.querySelector('.js-lot-price');
+        const bidsEl = card.querySelector('.js-lot-bids');
+        if (priceEl) priceEl.textContent = window.formatMAD(data.current_price);
+        if (bidsEl) bidsEl.textContent = data.bid_count;
+      };
+    } catch (err) {}
+  })();
+</script>
+{% endblock %}

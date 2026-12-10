@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} — Domaine de l'État{% endblock %}
+{% block content %}
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">Guide Officiel</span>
+  <h1 class="mt-3 text-3xl font-extrabold text-[#0A1628]">{{ page_title }}</h1>
+  <p class="mt-2 text-sm text-slate-600">Tout ce qu'il faut savoir pour participer aux enchères publiques électroniques de la Direction des Domaines de l'État.</p>
+
+  <div class="mt-8 grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+      <div class="w-8 h-8 rounded-lg bg-[#0A1628] text-white font-bold text-xs flex items-center justify-center">1</div>
+      <h2 class="mt-3 text-sm font-bold text-[#0A1628]">Création de compte</h2>
+      <p class="mt-1 text-xs text-slate-500">Particulier (via Mon e-ID / CNIE 2.0) ou Entreprise marocaine (RC, ICE, IF).</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+      <div class="w-8 h-8 rounded-lg bg-[#0A1628] text-white font-bold text-xs flex items-center justify-center">2</div>
+      <h2 class="mt-3 text-sm font-bold text-[#0A1628]">Consultation & Visite</h2>
+      <p class="mt-1 text-xs text-slate-500">Consultez les fiches techniques, rapports PDF et visitez les dépôts DDE.</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+      <div class="w-8 h-8 rounded-lg bg-[#0A1628] text-white font-bold text-xs flex items-center justify-center">3</div>
+      <h2 class="mt-3 text-sm font-bold text-[#0A1628]">Caution & Enchères</h2>
+      <p class="mt-1 text-xs text-slate-500">Enchérissez en direct avec consignation proportionnelle de garantie TGR/CMI.</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+      <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">4</div>
+      <h2 class="mt-3 text-sm font-bold text-[#0A1628]">Règlement & Enlèvement</h2>
+      <p class="mt-1 text-xs text-slate-500">Réglez par carte CMI ou en agence Wafacash/Cash Plus et retirez votre bien.</p>
+    </div>
+  </div>
+
+  <div class="mt-8 space-y-4" x-data="{ openItem: 1 }">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5">
+      <button type="button" @click="openItem = openItem === 1 ? 0 : 1" class="w-full flex items-center justify-between text-left font-bold text-sm text-[#0A1628]">
+        <span>Comment fonctionne la caution proportionnelle (10% à 20%) ?</span>
+        <span x-text="openItem === 1 ? '−' : '+'"></span>
+      </button>
+      <p x-show="openItem === 1" class="mt-3 text-xs text-slate-600 leading-relaxed">
+        À chaque nouvelle enchère, une caution proportionnelle (généralement 10% du montant proposé) est séquestrée via la passerelle sécurisée TGR/CMI. Si vous êtes surpassé ou si le lot est infructueux, la caution est automatiquement libérée. Si vous remportez le lot, elle est déduite du total net à régler.
+      </p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5">
+      <button type="button" @click="openItem = openItem === 2 ? 0 : 2" class="w-full flex items-center justify-between text-left font-bold text-sm text-[#0A1628]">
+        <span>Quels sont les frais d'adjudication applicables ?</span>
+        <span x-text="openItem === 2 ? '−' : '+'"></span>
+      </button>
+      <p x-show="openItem === 2" x-cloak class="mt-3 text-xs text-slate-600 leading-relaxed">
+        Les frais d'adjudication réglementaires s'élèvent à 10% du montant d'adjudication retenu (TVA et taxes comprises), conformément au cahier des charges de la Direction des Domaines de l'État.
+      </p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5">
+      <button type="button" @click="openItem = openItem === 3 ? 0 : 3" class="w-full flex items-center justify-between text-left font-bold text-sm text-[#0A1628]">
+        <span>Quel est le délai de paiement et d'enlèvement après adjudication ?</span>
+        <span x-text="openItem === 3 ? '−' : '+'"></span>
+      </button>
+      <p x-show="openItem === 3" x-cloak class="mt-3 text-xs text-slate-600 leading-relaxed">
+        L'adjudicataire dispose de 48 heures pour finaliser le règlement en ligne (CMI) ou en agence partenaire, et de 10 jours ouvrés pour procéder à l'enlèvement du lot muni du Bon de Sortie officiel.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
