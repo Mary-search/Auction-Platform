@@ -99,7 +99,7 @@
         <span x-data="countdownTimer('{{ main_featured.ends_at|date:'c' }}')"
           class="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-xs font-mono-code font-semibold flex items-center gap-1.5">
           <span>🕒</span>
-          <span x-text="remainingText ee">{{ main_featured.ends_at }}</span>
+          <span x-text="remainingText ee">{{ main_featured.ends_delta }}</span>
         </span>
       </div>
       <div class="p-6 flex-1 flex flex-col justify-between">
@@ -149,7 +149,7 @@
               :class="isUrgent ? 'text-amber-600 font-semibold' : 'text-slate-400'"
               class="inline-flex items-center gap-1 font-mono-code">
               <span>🕒</span>
-              <span x-text="remainingText ff">{{ lot.ends_at }} ty</span>
+              <span x-text="remainingText ff">{{ lot.ends_delta }}</span>
             </span>
           </div>
         </div>
@@ -178,7 +178,7 @@
             <span x-data="countdownTimer('{{ wide_featured.ends_at|date:'c' }}', true)"
               class="inline-flex items-center gap-1 text-slate-400 font-mono-code">
               <span>🕒</span>
-              <span x-text="remainingText gg">{{wide_featured.ends_at }} xx</span>
+              <span x-text="remainingText gg">{{wide_featured.ends_delta }}</span>
             </span>
           </div>
         </div>

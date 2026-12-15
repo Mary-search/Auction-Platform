@@ -220,6 +220,7 @@ class AuctionLot(models.Model):
 
     starts_at = models.DateTimeField("Début de l'enchère")
     ends_at = models.DateTimeField("Clôture des offres")
+    ends_delta = models.DurationField("Durée avant la fin de l'enchère", null=True,blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.LIVE)
     unsold_reason = models.CharField("Motif d'échec", max_length=255, blank=True)
     winner = models.ForeignKey(

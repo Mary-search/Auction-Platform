@@ -55,9 +55,7 @@ def home_view(request):
     active_lots_count = AuctionLot.objects.filter(
         status__in=[AuctionLot.Status.LIVE, AuctionLot.Status.ENDING_SOON]
     ).count()
-
-    print(main_featured)
-
+  
     return render(
         request,
         "auctions/home.html",
