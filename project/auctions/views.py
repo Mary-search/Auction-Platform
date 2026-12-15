@@ -10,6 +10,7 @@ from django.utils import timezone
 from bids.models import Bid, WatchlistItem
 from .models import AuctionLot, AuctionSession, Category, LocationDepot, SaleRequest, SaleRequestDocument
 from .pdf_utils import generate_lot_expertise_pdf
+from pprint import pformat
 
 
 def _get_user_lot_states(user, lots):
@@ -47,14 +48,15 @@ def home_view(request):
         .order_by("-is_featured", "featured_priority", "ends_at")
     )
     featured_lots = list(featured_qs[:4])
-    main_featured = featured_lots[0] if featured_lots else None
+    main_featured = featured_lots[0] if featured_lots else None 
     secondary_featured = featured_lots[1:3]
     wide_featured = featured_lots[3] if len(featured_lots) > 3 else None
-
     home_categories = Category.objects.filter(show_on_home=True).order_by("display_order")[:5]
     active_lots_count = AuctionLot.objects.filter(
         status__in=[AuctionLot.Status.LIVE, AuctionLot.Status.ENDING_SOON]
     ).count()
+
+    print(main_featured)
 
     return render(
         request,

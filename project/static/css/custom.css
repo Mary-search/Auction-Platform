@@ -79,7 +79,13 @@ input[type="range"].domaine-range::-webkit-slider-thumb {
   opacity: 0;
   transition: opacity 150ms ease-in;
 }
+
 .htmx-request .htmx-indicator,
 .htmx-request.htmx-indicator {
   opacity: 1;
+}
+
+/* slider style */
+.myslider {
+  background: radial-gradient(circle at 85% 30%, rgba(226, 232, 240, 0.4) 0%, rgba(248, 250, 252, 0.1) 70%);
 }
