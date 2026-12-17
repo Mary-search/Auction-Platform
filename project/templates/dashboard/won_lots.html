@@ -1,0 +1,58 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load auction_tags %}
+
+{% block title %}Mes lots remportés — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <div class="pb-4 border-b border-slate-100">
+    <h1 class="text-xl font-extrabold text-[#0A1628]">Mes lots remportés</h1>
+    <p class="text-xs text-slate-500 mt-0.5">Lots adjugés en votre faveur — procédez au règlement sécurisé TGR/CMI ou téléchargez votre reçu officiel.</p>
+  </div>
+
+  <div class="mt-5 space-y-4">
+    {% for lot in won_lots %}
+      <article class="rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="w-24 h-18 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+            {% if lot.primary_image_url %}
+              <img src="{{ lot.primary_image_url }}" alt="{{ lot.title }}" class="w-full h-full object-cover" />
+            {% endif %}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-mono-code font-bold text-[#0A1628]">{{ lot.lot_code }}</span>
+              {% if lot.status == 'PAID' %}
+                {% include "partials/components/badge.html" with label="Payé & Validé" tone="green" dot=True %}
+              {% else %}
+                {% include "partials/components/badge.html" with label="À régler (48h)" tone="amber" dot=True %}
+              {% endif %}
+            </div>
+            <a href="{% url 'lot_detail' lot.lot_code %}" class="mt-1 block text-sm font-bold text-[#0A1628] hover:text-emerald-700 truncate">
+              {{ lot.title }}
+            </a>
+            <div class="text-xs text-slate-500 mt-0.5">
+              Adjugé à <strong class="font-mono-code text-[#0A1628]">{{ lot.display_price|format_mad }} MAD</strong>
+              • {{ lot.depot.name|default:"Parc DDE" }}
+            </div>
+          </div>
+        </div>
+
+        <div class="shrink-0 flex items-center gap-2 self-end sm:self-center">
+          {% if lot.status == 'PAID' and lot.order %}
+            <a href="{% url 'payment_receipt' lot.order.id %}" class="px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold hover:bg-emerald-100">
+              📄 Reçu officiel
+            </a>
+          {% else %}
+            <a href="{% url 'lot_checkout' lot.lot_code %}" class="px-5 py-2.5 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold shadow-xs">
+              Régler l'adjudication →
+            </a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      {% include "partials/components/empty_state.html" with title="Aucun lot remporté pour le moment" subtitle="Dès qu'une enchère se clôture en votre faveur, le lot apparaît ici pour son règlement." cta_url="/lots/" cta_label="Voir les enchères en direct" %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

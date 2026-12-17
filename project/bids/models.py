@@ -14,6 +14,7 @@ class Bid(models.Model):
     amount = models.DecimalField("Montant de l'offre (MAD)", max_digits=14, decimal_places=2)
     deposit_required = models.DecimalField("Caution proportionnelle (MAD)", max_digits=14, decimal_places=2)
     is_winning = models.BooleanField(default=False)
+    is_auto = models.BooleanField("Offre automatique", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -80,3 +81,31 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"[{self.notif_type}] {self.title} -> {self.user}"
+
+
+class AutoBidConfig(models.Model):
+    """Automatic proxy-bidding agent configuration for a user on a specific lot."""
+
+    lot = models.ForeignKey(
+        "auctions.AuctionLot", on_delete=models.CASCADE, related_name="auto_bids"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="auto_bids"
+    )
+    max_amount = models.DecimalField("Plafond maximum (MAD)", max_digits=14, decimal_places=2)
+    is_active = models.BooleanField("Agent actif", default=True)
+    exceeded_notified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Agent Auto-Bid"
+        verbose_name_plural = "Agents Auto-Bid"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "lot"], name="unique_user_lot_autobid")
+        ]
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        state = "Actif" if self.is_active else "Inactif"
+        return f"{self.user} -> {self.lot.lot_code} (max {self.max_amount} MAD, {state})"

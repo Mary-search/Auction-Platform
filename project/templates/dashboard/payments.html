@@ -1,0 +1,97 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load auction_tags %}
+
+{% block title %}Mes paiements & Cautions — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<!-- Cautions Consignées -->
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <h1 class="text-xl font-extrabold text-[#0A1628]">Mes paiements & Cautions</h1>
+  <p class="text-xs text-slate-500 mt-0.5">Suivi de vos cautions TGR/CMI et de vos règlements d'adjudication</p>
+
+  <h2 class="mt-6 text-sm font-bold text-[#0A1628] uppercase tracking-wider">Cautions TGR / CMI</h2>
+  {% if deposits %}
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400">
+            <th class="py-2.5 pr-4">Référence</th>
+            <th class="py-2.5 px-4">Lot</th>
+            <th class="py-2.5 px-4">Méthode</th>
+            <th class="py-2.5 px-4">Montant</th>
+            <th class="py-2.5 pl-4 text-right">Statut</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for d in deposits %}
+            <tr>
+              <td class="py-3 pr-4 font-mono-code font-semibold text-[#0A1628]">{{ d.reference }}</td>
+              <td class="py-3 px-4"><a href="{% url 'lot_detail' d.lot.lot_code %}" class="font-semibold hover:underline">{{ d.lot.lot_code }}</a></td>
+              <td class="py-3 px-4 text-slate-600">{{ d.get_method_display }}</td>
+              <td class="py-3 px-4 font-mono-code font-bold text-[#0A1628]">{{ d.amount|format_mad }} MAD</td>
+              <td class="py-3 pl-4 text-right">
+                {% if d.status == 'LOCKED' %}
+                  {% include "partials/components/badge.html" with label="Consignée" tone="amber" dot=True %}
+                {% elif d.status == 'APPLIED_TO_ORDER' %}
+                  {% include "partials/components/badge.html" with label="Imputée" tone="green" dot=True %}
+                {% else %}
+                  {% include "partials/components/badge.html" with label="Libérée" tone="slate" %}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="mt-3 text-xs text-slate-400">Aucune caution enregistrée pour le moment.</p>
+  {% endif %}
+</div>
+
+<!-- Règlements d'adjudication -->
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <h2 class="text-sm font-bold text-[#0A1628] uppercase tracking-wider">Règlements d'adjudication</h2>
+  {% if orders %}
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400">
+            <th class="py-2.5 pr-4">N° Règlement</th>
+            <th class="py-2.5 px-4">Lot</th>
+            <th class="py-2.5 px-4">Net à régler</th>
+            <th class="py-2.5 px-4">Statut</th>
+            <th class="py-2.5 pl-4 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for o in orders %}
+            <tr>
+              <td class="py-3 pr-4 font-mono-code font-bold text-[#0A1628]">{{ o.order_number }}</td>
+              <td class="py-3 px-4">{{ o.lot.lot_code }} — {{ o.lot.title|truncatechars:35 }}</td>
+              <td class="py-3 px-4 font-mono-code font-bold text-emerald-700">{{ o.net_total|format_mad }} MAD</td>
+              <td class="py-3 px-4">
+                {% if o.payment_status == 'PAID' %}
+                  {% include "partials/components/badge.html" with label="Payé & Validé" tone="green" dot=True %}
+                {% elif o.payment_status == 'AWAITING_AGENCY_CASH' %}
+                  {% include "partials/components/badge.html" with label="Agence 48h" tone="blue" dot=True %}
+                {% else %}
+                  {% include "partials/components/badge.html" with label="En attente" tone="amber" dot=True %}
+                {% endif %}
+              </td>
+              <td class="py-3 pl-4 text-right">
+                {% if o.payment_status == 'PAID' or o.payment_status == 'AWAITING_AGENCY_CASH' %}
+                  <a href="{% url 'payment_receipt' o.id %}" class="font-bold text-emerald-700 hover:underline">Voir reçu</a>
+                {% else %}
+                  <a href="{% url 'lot_checkout' o.lot.lot_code %}" class="px-3 py-1.5 rounded-lg bg-[#0A1628] text-white font-semibold">Régler</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="mt-3 text-xs text-slate-400">Aucun règlement d'adjudication enregistré.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,12 +1,19 @@
 from django.contrib import admin
-from .models import Bid, Notification, WatchlistItem
+from .models import AutoBidConfig, Bid, Notification, WatchlistItem
 
 
 @admin.register(Bid)
 class BidAdmin(admin.ModelAdmin):
-    list_display = ("lot", "bidder", "amount", "deposit_required", "is_winning", "created_at")
-    list_filter = ("is_winning", "created_at")
+    list_display = ("lot", "bidder", "amount", "deposit_required", "is_winning", "is_auto", "created_at")
+    list_filter = ("is_winning", "is_auto", "created_at")
     search_fields = ("lot__lot_code", "bidder__email")
+
+
+@admin.register(AutoBidConfig)
+class AutoBidConfigAdmin(admin.ModelAdmin):
+    list_display = ("lot", "user", "max_amount", "is_active", "updated_at")
+    list_filter = ("is_active",)
+    search_fields = ("lot__lot_code", "user__email")
 
 
 @admin.register(WatchlistItem)

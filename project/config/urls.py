@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.shortcuts import redirect, render
 from django.urls import include, path
 
-from accounts.views import profile_settings_view
+from bids.views import notifications_mark_read_view
 
 
 def _foundation_placeholder(request, *args, **kwargs):
@@ -27,19 +27,13 @@ urlpatterns = [
     path("comptes/", include("accounts.urls")),
 
     # Dashboard (Phase 3b profile + Phase 3d user features)
-    path("compte/", _foundation_placeholder, name="account_dashboard"),
-    path("compte/informations/", profile_settings_view, name="account_profile"),
-    path("compte/paiements/", _foundation_placeholder, name="account_payments"),
-    path("compte/lots-remportes/", _foundation_placeholder, name="account_won_lots"),
-    path("compte/offres/", _foundation_placeholder, name="account_bids"),
-    path("compte/documents/", _foundation_placeholder, name="account_documents"),
-    path("compte/favoris/", _foundation_placeholder, name="account_watchlist"),
-    path("compte/aide/", _foundation_placeholder, name="account_help"),
+    path("compte/", include("dashboard.urls")),
+    path("compte/lots-remportes/<str:lot_code>/reglement/", _foundation_placeholder, name="lot_checkout"),
+    path("compte/paiements/<int:order_id>/recu/", _foundation_placeholder, name="payment_receipt"),
 
-    # Bidding & Notifications (Phase 3c / 3d)
-    path("encheres/miser/<str:lot_code>/", _foundation_placeholder, name="place_bid"),
-    path("encheres/favori/<str:lot_code>/", _foundation_placeholder, name="toggle_watchlist"),
-    path("notifications/tout-lire/", _foundation_placeholder, name="notifications_mark_read"),
+    # Bidding & Notifications
+    path("encheres/", include("bids.urls")),
+    path("notifications/tout-lire/", notifications_mark_read_view, name="notifications_mark_read"),
 
     # Sovereign Admin Portal (Phase 3f)
     path("portail-admin/biens/", _foundation_placeholder, name="admin_assets_list"),

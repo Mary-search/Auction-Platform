@@ -62,6 +62,22 @@ Expects: lot, user_bid_state ('winning' | 'outbid' | None), is_watchlisted (bool
       <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-amber-400 text-slate-900 text-[11px] font-bold shadow-sm flex items-center gap-1">
         ⚠ Enchère dépassée !
       </span>
+    {% elif lot.status == 'ENDING_SOON' %}
+      <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-red-600 text-white text-[11px] font-bold shadow-sm">
+        🕒 Clôture imminente
+      </span>
+    {% elif lot.status == 'UPCOMING' %}
+      <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold shadow-sm">
+        📅 À venir
+      </span>
+    {% elif lot.status == 'SOLD' or lot.status == 'PAID' %}
+      <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-bold shadow-sm">
+        ✓ Adjugé
+      </span>
+    {% elif lot.status == 'UNSOLD' %}
+      <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-slate-700 text-white text-[11px] font-bold shadow-sm">
+        Infructueux
+      </span>
     {% else %}
       <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-slate-900/75 backdrop-blur-xs text-white text-[11px] font-semibold">
         Mise à prix: {{ lot.starting_price|format_mad }} MAD

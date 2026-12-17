@@ -1,0 +1,176 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load auction_tags %}
+
+{% block title %}Tableau de bord — Mon compte | Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<!-- Top 3 KPI Cards (compte.png) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+  <!-- Mes Enchères -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+    <div class="flex items-start justify-between">
+      <div class="w-10 h-10 rounded-xl bg-[#0A1628] text-white flex items-center justify-center text-sm">🔨</div>
+      <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+        {{ active_bids_count }} en cours
+      </span>
+    </div>
+    <div class="mt-4">
+      <div class="text-xs font-medium text-slate-500">Mes Enchères</div>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span class="text-3xl font-extrabold text-[#0A1628] font-tabular">{{ total_bids_count }}</span>
+        <span class="text-xs text-slate-400">Totales</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cautions Validées -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+    <div class="flex items-start justify-between">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm">🏛</div>
+      <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">TGR / CMI</span>
+    </div>
+    <div class="mt-4">
+      <div class="text-xs font-medium text-slate-500">Cautions Validées</div>
+      <div class="mt-1 flex items-baseline gap-1.5">
+        <span class="text-3xl font-extrabold text-[#10B981] font-mono-code">{{ locked_deposits_sum|format_mad_compact }}</span>
+        <span class="text-xs font-semibold text-slate-400">MAD</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dossier KYB -->
+  <div class="bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between
+              {% if request.user.kyc_status == 'VERIFIED' %}border-emerald-200{% else %}border-amber-300{% endif %}">
+    <div class="flex items-start justify-between">
+      <div class="w-10 h-10 rounded-xl {% if request.user.kyc_status == 'VERIFIED' %}bg-emerald-50 text-emerald-600{% else %}bg-amber-400 text-white{% endif %} flex items-center justify-center text-sm">
+        🛡
+      </div>
+      {% if request.user.kyc_status == 'VERIFIED' %}
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Validé</span>
+      {% else %}
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold">En cours</span>
+      {% endif %}
+    </div>
+    <div class="mt-4">
+      <div class="text-xs font-medium text-slate-500">Dossier KYB</div>
+      <div class="mt-1 text-sm font-extrabold text-[#0A1628]">
+        {% if request.user.kyc_status == 'VERIFIED' %}
+          Identité & Dossier conformes
+        {% else %}
+          Vérification identité requise
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main 2-Column Content: Enchères en cours + Activité récente -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+  <!-- Left: Enchères en cours (8 cols) -->
+  <div class="xl:col-span-8 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-extrabold text-[#0A1628]">Enchères en cours</h2>
+      <a href="{% url 'account_bids' %}" class="text-xs font-bold text-emerald-700 hover:underline">Voir tout</a>
+    </div>
+
+    {% for card in active_cards %}
+      <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition flex flex-col sm:flex-row gap-4">
+        <a href="{% url 'lot_detail' card.lot.lot_code %}" class="relative sm:w-52 aspect-[16/10] sm:aspect-auto sm:h-36 rounded-xl overflow-hidden bg-slate-100 shrink-0 block">
+          {% if card.lot.primary_image_url %}
+            <img src="{{ card.lot.primary_image_url }}" alt="{{ card.lot.title }}" class="w-full h-full object-cover" />
+          {% endif %}
+          <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded bg-slate-900/80 text-white text-[10px] font-mono-code font-bold">
+            {{ card.lot.lot_code }}
+          </span>
+        </a>
+
+        <div class="flex-1 flex flex-col justify-between min-w-0">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <a href="{% url 'lot_detail' card.lot.lot_code %}" class="text-base font-bold text-[#0A1628] hover:text-emerald-700 truncate block">
+                {{ card.lot.title }}
+              </a>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ card.lot.description|default:card.lot.subtitle }}</p>
+            </div>
+            {% if card.is_leading %}
+              <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                Vous menez
+              </span>
+            {% else %}
+              <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200 text-[11px] font-bold">
+                Surpassé
+              </span>
+            {% endif %}
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {% if card.is_leading %}Votre offre{% else %}Offre actuelle{% endif %}
+              </div>
+              <div class="text-base font-extrabold font-mono-code {% if card.is_leading %}text-emerald-600{% else %}text-[#0A1628]{% endif %}">
+                {{ card.lot.display_price|format_mad }} <span class="text-xs font-semibold">MAD</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span x-data="countdownTimer('{{ card.lot.ends_at|date:'c' }}')"
+                    :class="isUrgent || {{ card.is_leading|yesno:'true,false' }} ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-mono-code font-bold"
+                    x-text="remainingText">
+              </span>
+              <a href="{% url 'lot_detail' card.lot.lot_code %}"
+                 class="px-4 py-2 rounded-xl text-xs font-bold transition {% if card.is_leading %}bg-[#0A1628] hover:bg-[#15243D] text-white{% else %}border border-slate-300 hover:bg-slate-50 text-[#0A1628]{% endif %}">
+                Surenchérir
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      {% include "partials/components/empty_state.html" with title="Aucune enchère active" subtitle="Explorez le catalogue des lots pour placer votre première offre." cta_url="/lots/" cta_label="Découvrir les lots" %}
+    {% endfor %}
+  </div>
+
+  <!-- Right: Activité Récente (4 cols) -->
+  <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+    <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#0A1628]">Activité récente</h2>
+      <form method="post" action="{% url 'notifications_mark_read' %}">
+        {% csrf_token %}
+        <button type="submit" title="Tout marquer comme lu" class="text-xs text-slate-400 hover:text-[#0A1628]">🕒</button>
+      </form>
+    </div>
+
+    <div class="mt-4 space-y-4">
+      {% for notif in recent_notifications %}
+        <a href="{% if notif.lot %}{% url 'lot_detail' notif.lot.lot_code %}{% else %}{% url 'account_profile' %}{% endif %}"
+           class="flex items-start gap-3 group">
+          <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold
+                       {% if notif.notif_type == 'CAUTION_VALIDATED' or notif.notif_type == 'LOT_WON' %}bg-emerald-50 text-emerald-600
+                       {% elif notif.notif_type == 'OUTBID' %}bg-red-50 text-red-600
+                       {% else %}bg-slate-100 text-[#0A1628]{% endif %}">
+            {% if notif.notif_type == 'CAUTION_VALIDATED' %}✓
+            {% elif notif.notif_type == 'LOT_WON' %}🏆
+            {% elif notif.notif_type == 'OUTBID' %}↘
+            {% else %}👤{% endif %}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-[#0A1628] group-hover:text-emerald-700 truncate">{{ notif.title }}</div>
+              {% if not notif.is_read %}
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 leading-snug">{{ notif.message }}</p>
+            <div class="text-[10px] text-slate-400 mt-1">Il y a {{ notif.created_at|timesince }}</div>
+          </div>
+        </a>
+      {% empty %}
+        <p class="text-xs text-slate-400 text-center py-4">Aucune activité récente.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

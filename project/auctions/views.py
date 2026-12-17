@@ -1,14 +1,30 @@
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+import json
+import uuid
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from bids.models import Bid, WatchlistItem
-from .models import AuctionLot, AuctionSession, Category, LocationDepot, SaleRequest, SaleRequestDocument
+from bids.models import AutoBidConfig, Bid, WatchlistItem
+from bids.services import sync_auction_states
+from .forms import SellerLotForm
+from .models import (
+    AuctionLot,
+    AuctionSession,
+    Category,
+    LocationDepot,
+    LotImage,
+    LotSpecification,
+    SaleRequest,
+    SaleRequestDocument,
+)
 from .pdf_utils import generate_lot_expertise_pdf
 from pprint import pformat
 
@@ -41,6 +57,7 @@ def _get_user_lot_states(user, lots):
 
 def home_view(request):
     """Public landing page matching accueil.png."""
+    sync_auction_states()
     featured_qs = (
         AuctionLot.objects.select_related("category", "depot")
         .prefetch_related("images")
@@ -71,6 +88,7 @@ def home_view(request):
 
 def lot_list_view(request):
     """Catalog page matching liste-lots-deconnecté.png and liste-lots-connecté.png."""
+    sync_auction_states()
     now = timezone.now()
     active_session = (
         AuctionSession.objects.filter(status=AuctionSession.Status.LIVE)
@@ -217,17 +235,26 @@ def lot_list_view(request):
 
 def lot_detail_view(request, lot_code):
     """Lot detail & live bidding page matching detail-lot-deconnecté.png & detail-lot-connecté.png."""
+    sync_auction_states()
     lot = get_object_or_404(
         AuctionLot.objects.select_related("category", "depot", "session", "winner", "seller")
         .prefetch_related("images", "specifications"),
         lot_code=lot_code,
     )
     images = list(lot.images.all())
-    bids = list(lot.bids.select_related("bidder").order_by("-amount", "-created_at")[:15])
+    bids = list(
+        lot.bids.select_related(
+            "bidder",
+            "bidder__individual_profile",
+            "bidder__company_profile",
+        ).order_by("-amount", "-created_at")[:15]
+    )
     is_watchlisted = False
     user_bid_state = None
+    user_auto_bid = None
     if request.user.is_authenticated:
         is_watchlisted = WatchlistItem.objects.filter(user=request.user, lot=lot).exists()
+        user_auto_bid = AutoBidConfig.objects.filter(user=request.user, lot=lot).first()
         if lot.bids.filter(bidder=request.user).exists():
             user_bid_state = "winning" if lot.winner_id == request.user.id else "outbid"
 
@@ -240,6 +267,7 @@ def lot_detail_view(request, lot_code):
             "bids": bids,
             "is_watchlisted": is_watchlisted,
             "user_bid_state": user_bid_state,
+            "user_auto_bid": user_auto_bid,
         },
     )
 
@@ -310,3 +338,139 @@ def static_page_view(request, page_key):
         messages.success(request, "Votre message a bien été transmis à la Direction des Domaines de l'État.")
         return redirect("contact")
     return render(request, template, {"page_title": title})
+
+
+@login_required
+def seller_lots_view(request):
+    """Seller workspace: manage created AuctionLots and submitted SaleRequests."""
+    sync_auction_states()
+    my_lots = list(
+        AuctionLot.objects.filter(seller=request.user)
+        .select_related("category", "depot", "winner")
+        .prefetch_related("images")
+        .order_by("-created_at")
+    )
+    my_requests = list(
+        SaleRequest.objects.filter(user=request.user).order_by("-created_at")
+    )
+    return render(
+        request,
+        "auctions/seller_lots.html",
+        {
+            "dash_nav": "seller",
+            "my_lots": my_lots,
+            "my_requests": my_requests,
+        },
+    )
+
+
+def _save_lot_specs_and_images(request, lot: AuctionLot):
+    """Persist dynamic specifications and multiple uploaded images for a lot."""
+    spec_labels = request.POST.getlist("spec_label")
+    spec_values = request.POST.getlist("spec_value")
+    if spec_labels or spec_values:
+        lot.specifications.all().delete()
+        summary_specs = []
+        for idx, (lbl, val) in enumerate(zip(spec_labels, spec_values), start=1):
+            lbl_s, val_s = lbl.strip(), val.strip()
+            if lbl_s and val_s:
+                LotSpecification.objects.create(lot=lot, label=lbl_s, value=val_s, display_order=idx)
+                if len(summary_specs) < 3:
+                    summary_specs.append({"label": lbl_s, "value": val_s, "tone": "slate"})
+        if summary_specs:
+            lot.summary_specs = summary_specs
+            lot.save(update_fields=["summary_specs"])
+
+    uploaded_images = request.FILES.getlist("images")
+    has_primary = lot.images.filter(is_primary=True).exists()
+    existing_count = lot.images.count()
+    for i, img_file in enumerate(uploaded_images):
+        LotImage.objects.create(
+            lot=lot,
+            image=img_file,
+            display_order=existing_count + i + 1,
+            is_primary=(not has_primary and i == 0),
+        )
+
+
+@login_required
+@transaction.atomic
+def seller_lot_create_view(request):
+    """Create a new AuctionLot with multiple images, reserve, buy-now, duration & specs."""
+    form = SellerLotForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        lot = form.save(commit=False)
+        lot.seller = request.user
+        lot.lot_code = f"LOT-{timezone.now().strftime('%Y')}-{uuid.uuid4().hex[:5].upper()}"
+        lot.starts_at = form.cleaned_data["computed_starts_at"]
+        lot.ends_at = form.cleaned_data["computed_ends_at"]
+        lot.current_price = Decimal("0")
+        lot.save()
+
+        _save_lot_specs_and_images(request, lot)
+        messages.success(request, f"Lot {lot.lot_code} créé avec succès !")
+        return redirect("seller_lots")
+
+    return render(
+        request,
+        "auctions/seller_lot_form.html",
+        {
+            "dash_nav": "seller",
+            "form": form,
+            "is_edit": False,
+            "specs_json": json.dumps([
+                {"label": "Marque / Modèle", "value": ""},
+                {"label": "État Général", "value": ""},
+                {"label": "Localisation", "value": ""},
+            ]),
+        },
+    )
+
+
+@login_required
+@transaction.atomic
+def seller_lot_edit_view(request, lot_code):
+    """Edit an existing AuctionLot owned by the seller (or staff admin)."""
+    qs = AuctionLot.objects.all()
+    if not (request.user.is_staff_admin or request.user.is_staff):
+        qs = qs.filter(seller=request.user)
+    lot = get_object_or_404(qs, lot_code=lot_code)
+
+    form = SellerLotForm(request.POST or None, request.FILES or None, instance=lot)
+    if request.method == "POST" and form.is_valid():
+        updated_lot = form.save(commit=False)
+        if lot.bid_count == 0:
+            updated_lot.starts_at = form.cleaned_data["computed_starts_at"]
+            updated_lot.ends_at = form.cleaned_data["computed_ends_at"]
+        updated_lot.save()
+
+        # Optional delete selected existing images
+        del_ids = request.POST.getlist("delete_images")
+        if del_ids:
+            lot.images.filter(id__in=del_ids).delete()
+            if not lot.images.filter(is_primary=True).exists():
+                first_img = lot.images.first()
+                if first_img:
+                    first_img.is_primary = True
+                    first_img.save(update_fields=["is_primary"])
+
+        _save_lot_specs_and_images(request, lot)
+        messages.success(request, f"Lot {lot.lot_code} mis à jour.")
+        return redirect("seller_lots")
+
+    specs = list(lot.specifications.values("label", "value")) or [
+        {"label": "Marque / Modèle", "value": ""},
+        {"label": "État Général", "value": lot.condition_label},
+    ]
+    return render(
+        request,
+        "auctions/seller_lot_form.html",
+        {
+            "dash_nav": "seller",
+            "form": form,
+            "lot": lot,
+            "is_edit": True,
+            "specs_json": json.dumps(specs),
+            "existing_images": list(lot.images.all()),
+        },
+    )

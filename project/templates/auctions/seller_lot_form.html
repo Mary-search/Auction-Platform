@@ -1,0 +1,230 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}{% if is_edit %}Modifier {{ lot.lot_code }}{% else %}Créer un Lot aux Enchères{% endif %} — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
+     x-data="{
+       preset: '{{ form.duration_preset.value|default:"72" }}',
+       specs: {{ specs_json|safe }},
+       addSpec() { this.specs.push({ label: '', value: '' }); },
+       removeSpec(i) { if (this.specs.length > 1) this.specs.splice(i, 1); }
+     }">
+  <!-- Header -->
+  <div class="bg-[#0A1628] text-white px-6 py-5 flex items-center justify-between">
+    <div>
+      <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+        {% if is_edit %}Édition du lot {{ lot.lot_code }}{% else %}Nouvelle mise aux enchères{% endif %}
+      </div>
+      <h1 class="text-xl font-extrabold mt-0.5">
+        {% if is_edit %}Modifier le Lot d'Adjudication{% else %}Créer un Lot aux Enchères{% endif %}
+      </h1>
+    </div>
+    <a href="{% url 'seller_lots' %}" class="text-xs font-semibold text-slate-300 hover:text-white">← Retour</a>
+  </div>
+
+  {% if form.errors %}
+    <div class="m-6 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
+      <strong class="block">Erreurs de validation :</strong>
+      {% for field, errs in form.errors.items %}
+        <div>• {{ field }} : {{ errs|join:", " }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="p-6 space-y-7">
+    {% csrf_token %}
+
+    <!-- 1. Identification & Catégorie -->
+    <div class="space-y-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#0A1628] border-b border-slate-100 pb-2">
+        1. Identification & Catégorie
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Titre / Désignation du lot <span class="text-red-500">*</span></label>
+          <input type="text" name="title" required value="{{ form.title.value|default:'' }}"
+                 placeholder="Ex : Véhicule Berline Peugeot 508 2.0 HDi"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sous-titre / Organisme</label>
+          <input type="text" name="subtitle" value="{{ form.subtitle.value|default:'' }}"
+                 placeholder="Ex : Parc Administratif • Boîte Auto"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catégorie <span class="text-red-500">*</span></label>
+          <select name="category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+            {% for cat in form.fields.category.queryset %}
+              <option value="{{ cat.id }}" {% if form.category.value|stringformat:"s" == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Dépôt / Localisation</label>
+          <select name="depot" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+            <option value="">Sélectionner un dépôt</option>
+            {% for dep in form.fields.depot.queryset %}
+              <option value="{{ dep.id }}" {% if form.depot.value|stringformat:"s" == dep.id|stringformat:"s" %}selected{% endif %}>{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">État physique</label>
+          <input type="text" name="condition_label" value="{{ form.condition_label.value|default:'Très Bon' }}"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Badge court (ex: Berline)</label>
+          <input type="text" name="subcategory_badge" value="{{ form.subcategory_badge.value|default:'' }}"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Statut de publication</label>
+          <select name="status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+            {% for val, lbl in form.fields.status.choices %}
+              <option value="{{ val }}" {% if form.status.value == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Prix & Durée -->
+    <div class="space-y-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#0A1628] border-b border-slate-100 pb-2">
+        2. Conditions Financières & Durée
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mise à prix (MAD) <span class="text-red-500">*</span></label>
+          <input type="number" name="starting_price" required min="1" step="1"
+                 value="{{ form.starting_price.value|default:'50000' }}"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Prix de réserve (MAD)</label>
+          <input type="number" name="reserve_price" min="0" step="1"
+                 value="{{ form.reserve_price.value|default:'' }}"
+                 placeholder="Optionnel"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Prix d'achat immédiat (MAD)</label>
+          <input type="number" name="buy_now_price" min="0" step="1"
+                 value="{{ form.buy_now_price.value|default:'' }}"
+                 placeholder="Optionnel"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pas d'enchère minimal (MAD)</label>
+          <input type="number" name="min_increment" required min="100" step="100"
+                 value="{{ form.min_increment.value|default:'1000' }}"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Caution (%)</label>
+          <input type="number" name="deposit_percent" required min="1" max="100"
+                 value="{{ form.deposit_percent.value|default:'10' }}"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono-code" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Durée de l'enchère</label>
+          <select name="duration_preset" x-model="preset" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+            {% for val, lbl in form.fields.duration_preset.choices %}
+              <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div x-show="preset === 'custom'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Début personnalisé</label>
+          <input type="datetime-local" name="custom_starts_at" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Clôture personnalisée</label>
+          <input type="datetime-local" name="custom_ends_at" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Photos Multiples & Expertise PDF -->
+    <div class="space-y-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#0A1628] border-b border-slate-100 pb-2">
+        3. Photographies Multiples & Rapport Technique
+      </h2>
+
+      {% if is_edit and existing_images %}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {% for img in existing_images %}
+            <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-1.5">
+              <img src="{{ img.image.url }}" alt="Photo lot" class="w-full h-24 object-cover rounded-lg" />
+              <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-red-600 font-semibold cursor-pointer">
+                <input type="checkbox" name="delete_images" value="{{ img.id }}" />
+                <span>Supprimer</span>
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <label class="block border-2 border-dashed border-slate-300 hover:border-[#0A1628] rounded-xl p-6 text-center cursor-pointer transition bg-[#F8FAFC]">
+        <input type="file" name="images" multiple accept="image/*" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#0A1628] file:text-white file:text-xs file:font-bold" />
+        <p class="text-xs text-slate-500 mt-2">Sélectionnez une ou plusieurs images (JPG, PNG) pour la galerie du lot.</p>
+      </label>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rapport d'expertise (PDF optionnel)</label>
+        <input type="file" name="expertise_pdf" accept=".pdf" class="text-xs text-slate-600" />
+      </div>
+    </div>
+
+    <!-- 4. Description & Caractéristiques Dynamiques -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#0A1628]">4. Description & Spécifications</h2>
+        <button type="button" @click="addSpec()" class="px-3 py-1.5 rounded-lg bg-[#0A1628] text-white text-xs font-bold">
+          + Ajouter une caractéristique
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <template x-for="(sp, idx) in specs" :key="idx">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+            <div class="sm:col-span-5">
+              <input type="text" name="spec_label" x-model="sp.label" placeholder="Nom (ex: Année)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div class="sm:col-span-6">
+              <input type="text" name="spec_value" x-model="sp.value" placeholder="Valeur (ex: 2021)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" />
+            </div>
+            <div class="sm:col-span-1 text-right">
+              <button type="button" @click="removeSpec(idx)" class="p-2 text-slate-400 hover:text-red-600 text-xs">🗑</button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Description détaillée</label>
+        <textarea name="description" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">{{ form.description.value|default:'' }}</textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Conditions de délivrance / enlèvement</label>
+        <textarea name="delivery_conditions" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">{{ form.delivery_conditions.value|default:'Enlèvement obligatoire sous 10 jours ouvrés.' }}</textarea>
+      </div>
+    </div>
+
+    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+      <a href="{% url 'seller_lots' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+        Annuler
+      </a>
+      <button type="submit" class="px-6 py-3 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+        {% if is_edit %}✓ Enregistrer les modifications{% else %}✓ Créer & Publier le Lot{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

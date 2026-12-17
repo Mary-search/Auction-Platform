@@ -180,6 +180,66 @@ class Command(BaseCommand):
             },
         )
 
+        # Extra named historical bidders for realistic 'Historique des Mises'
+        extra_bidders = []
+        for email, uname, fname, lname, cnie, addr in [
+            ("karim.tazi@email.ma", "karim.tazi", "Karim", "Tazi", "BE 741258", "Maarif, Casablanca"),
+            ("salma.bennani@email.ma", "salma.bennani", "Salma", "Bennani", "CD 963852", "Guéliz, Marrakech"),
+            ("omar.mansouri@email.ma", "omar.mansouri", "Omar", "Mansouri", "KB 456123", "Iberia, Tanger"),
+        ]:
+            u, _ = User.objects.get_or_create(
+                email=email,
+                defaults={
+                    "username": uname,
+                    "first_name": fname,
+                    "last_name": lname,
+                    "account_type": User.AccountType.PARTICULIER,
+                    "kyc_status": User.KYCStatus.VERIFIED,
+                    "eid_verified": True,
+                    "phone_number": "+212 6 60 00 00 00",
+                },
+            )
+            u.set_password("Bidder2026!")
+            u.save()
+            IndividualProfile.objects.update_or_create(
+                user=u,
+                defaults={
+                    "cnie_number": cnie,
+                    "first_name_fr": fname,
+                    "last_name_fr": lname,
+                    "gender": "F" if fname == "Salma" else "M",
+                    "address_fr": addr,
+                },
+            )
+            extra_bidders.append(u)
+        karim, salma, omar = extra_bidders
+
+        testuser2, _ = User.objects.get_or_create(
+            email="test2@test2.com",
+            defaults={
+                "username": "testuser2",
+                "first_name": "Test",
+                "last_name": "User 2",
+                "account_type": User.AccountType.PARTICULIER,
+                "kyc_status": User.KYCStatus.VERIFIED,
+                "eid_verified": True,
+                "phone_number": "+212 6 00 00 02 22",
+            },
+        )
+        testuser2.username = "testuser2"
+        testuser2.set_password("use@0111")
+        testuser2.save()
+        IndividualProfile.objects.update_or_create(
+            user=testuser2,
+            defaults={
+                "cnie_number": "TU 202602",
+                "first_name_fr": "Test",
+                "last_name_fr": "User 2",
+                "gender": "M",
+                "address_fr": "Rabat, Maroc",
+            },
+        )
+
         # 2. Categories
         cat_specs = [
             ("vehicules-materiel-roulant", "Véhicules & Matériel Roulant", "Véhicules", "Voitures administratives, 4x4, motos d'escorte et utilitaires.", 1, False, (20, 35, 60)),
@@ -333,7 +393,6 @@ class Command(BaseCommand):
                 "increment": 5000,
                 "bid_count": 14,
                 "ends_delta": timedelta(hours=4, minutes=12, seconds=35),
-                "duration_left": "dssd",
                 "status": AuctionLot.Status.LIVE,
                 "featured": True,
                 "featured_priority": 1,
@@ -355,7 +414,6 @@ class Command(BaseCommand):
                 "increment": 2000,
                 "bid_count": 9,
                 "ends_delta": timedelta(minutes=45),
-                "duration_left": "dfx",
                 "status": AuctionLot.Status.ENDING_SOON,
                 "featured": True,
                 "featured_priority": 2,
@@ -654,61 +712,92 @@ class Command(BaseCommand):
                     LotSpecification.objects.create(lot=lot, label=lbl, value=val, display_order=s_i)
             lot_objs[item["lot_code"]] = lot
 
-        # 7. Sample Bids & Outbid States for Mehdi
-        if not Bid.objects.exists():
-            # Lot where Mehdi is winning (Peugeot 508 / BMW GS)
-            lot_peugeot = lot_objs["LOT #V-2024-895"]
-            Bid.objects.create(lot=lot_peugeot, bidder=mehdi, amount=Decimal("142000"), deposit_required=Decimal("14200"), is_winning=False)
-            Bid.objects.create(lot=lot_peugeot, bidder=youssef, amount=Decimal("144000"), deposit_required=Decimal("14400"), is_winning=False)
-            Bid.objects.create(lot=lot_peugeot, bidder=mehdi, amount=Decimal("145000"), deposit_required=Decimal("14500"), is_winning=True)
+        # 7. Sample Bids & Historical Bidders across ALL lots
+        old_pool = [karim, salma, omar, youssef, company_user]
+        for l_idx, (l_code, lot) in enumerate(lot_objs.items()):
+            if lot.bids.exists():
+                continue
 
-            lot_bmw = lot_objs["LOT #V-2024-892"]
-            Bid.objects.create(lot=lot_bmw, bidder=youssef, amount=Decimal("144000"), deposit_required=Decimal("14400"), is_winning=False)
-            Bid.objects.create(lot=lot_bmw, bidder=mehdi, amount=Decimal("145000"), deposit_required=Decimal("14500"), is_winning=True)
+            inc = lot.min_increment or Decimal("1000")
+            final_price = lot.current_price if lot.current_price > 0 else lot.starting_price
+            top_bidder = lot.winner or old_pool[l_idx % len(old_pool)]
+            if not lot.winner and lot.status in (AuctionLot.Status.LIVE, AuctionLot.Status.ENDING_SOON):
+                lot.winner = top_bidder
+                lot.save(update_fields=["winner"])
 
-            # Lot where Mehdi was outbid (VW Passat)
-            lot_passat = lot_objs["LOT #V-2024-894"]
-            Bid.objects.create(lot=lot_passat, bidder=mehdi, amount=Decimal("108000"), deposit_required=Decimal("10800"), is_winning=False)
-            Bid.objects.create(lot=lot_passat, bidder=youssef, amount=Decimal("110000"), deposit_required=Decimal("11000"), is_winning=True)
+            # Build 3 prior losing bids + 1 current winning bid
+            if l_code == "LOT #V-2024-895":
+                steps = [(karim, final_price - inc * 3), (mehdi, final_price - inc * 2), (youssef, final_price - inc), (mehdi, final_price)]
+            elif l_code == "LOT #V-2024-892":
+                steps = [(salma, final_price - inc * 2), (youssef, final_price - inc), (mehdi, final_price)]
+            elif l_code == "LOT #V-2024-894":
+                steps = [(karim, final_price - inc * 2), (mehdi, final_price - inc), (youssef, final_price)]
+            elif l_code == "#M-2024-104":
+                steps = [(omar, final_price - inc * 2), (youssef, final_price - inc), (mehdi, final_price)]
+            else:
+                b1 = old_pool[(l_idx + 1) % len(old_pool)]
+                b2 = old_pool[(l_idx + 2) % len(old_pool)]
+                b3 = old_pool[(l_idx + 3) % len(old_pool)]
+                if b2 == top_bidder:
+                    b2 = salma if top_bidder != salma else karim
+                steps = [
+                    (b1, max(lot.starting_price, final_price - inc * 3)),
+                    (b2, max(lot.starting_price + inc, final_price - inc * 2)),
+                    (b3 if b3 != top_bidder else omar, max(lot.starting_price + inc * 2, final_price - inc)),
+                    (top_bidder, final_price),
+                ]
 
-            # Won lot ready for payment
-            lot_won = lot_objs["#M-2024-104"]
-            Bid.objects.create(lot=lot_won, bidder=mehdi, amount=Decimal("145000"), deposit_required=Decimal("15000"), is_winning=True)
-            DepositHold.objects.get_or_create(
-                reference="TGR-2025-104-MEH",
-                defaults={
-                    "user": mehdi,
-                    "lot": lot_won,
-                    "amount": Decimal("15000"),
-                    "method": DepositHold.Method.TGR,
-                    "status": DepositHold.Status.LOCKED,
-                },
-            )
-            DepositHold.objects.get_or_create(
-                reference="TGR-2025-892-MEH",
-                defaults={
-                    "user": mehdi,
-                    "lot": lot_bmw,
-                    "amount": Decimal("15000"),
-                    "method": DepositHold.Method.TGR,
-                    "status": DepositHold.Status.LOCKED,
-                },
-            )
-            DepositHold.objects.get_or_create(
-                reference="CMI-2025-895-MEH",
-                defaults={
-                    "user": mehdi,
-                    "lot": lot_peugeot,
-                    "amount": Decimal("15000"),
-                    "method": DepositHold.Method.CMI,
-                    "status": DepositHold.Status.LOCKED,
-                },
-            )
+            for s_idx, (bidder_u, amt) in enumerate(steps):
+                is_win = (s_idx == len(steps) - 1) and (lot.status != AuctionLot.Status.UNSOLD)
+                Bid.objects.create(
+                    lot=lot,
+                    bidder=bidder_u,
+                    amount=amt,
+                    deposit_required=lot.compute_deposit(amt),
+                    is_winning=is_win,
+                )
 
-            # Watchlist & Notifications
-            WatchlistItem.objects.get_or_create(user=mehdi, lot=lot_bmw)
-            WatchlistItem.objects.get_or_create(user=mehdi, lot=lot_objs["LOT-2024-V-089"])
+        # Ensure Mehdi's demo DepositHolds, Watchlist & Notifications exist
+        lot_won = lot_objs["#M-2024-104"]
+        lot_bmw = lot_objs["LOT #V-2024-892"]
+        lot_peugeot = lot_objs["LOT #V-2024-895"]
+        lot_passat = lot_objs["LOT #V-2024-894"]
 
+        DepositHold.objects.get_or_create(
+            reference="TGR-2025-104-MEH",
+            defaults={
+                "user": mehdi,
+                "lot": lot_won,
+                "amount": Decimal("15000"),
+                "method": DepositHold.Method.TGR,
+                "status": DepositHold.Status.LOCKED,
+            },
+        )
+        DepositHold.objects.get_or_create(
+            reference="TGR-2025-892-MEH",
+            defaults={
+                "user": mehdi,
+                "lot": lot_bmw,
+                "amount": Decimal("15000"),
+                "method": DepositHold.Method.TGR,
+                "status": DepositHold.Status.LOCKED,
+            },
+        )
+        DepositHold.objects.get_or_create(
+            reference="CMI-2025-895-MEH",
+            defaults={
+                "user": mehdi,
+                "lot": lot_peugeot,
+                "amount": Decimal("15000"),
+                "method": DepositHold.Method.CMI,
+                "status": DepositHold.Status.LOCKED,
+            },
+        )
+
+        WatchlistItem.objects.get_or_create(user=mehdi, lot=lot_bmw)
+        WatchlistItem.objects.get_or_create(user=mehdi, lot=lot_objs["LOT-2024-V-089"])
+
+        if not Notification.objects.filter(user=mehdi).exists():
             Notification.objects.create(
                 user=mehdi,
                 notif_type=Notification.NotifType.CAUTION_VALIDATED,

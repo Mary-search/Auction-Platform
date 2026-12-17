@@ -13,4 +13,7 @@ urlpatterns = [
     path("conditions-generales/", views.static_page_view, {"page_key": "terms"}, name="terms"),
     path("paiement-securise/", views.static_page_view, {"page_key": "payment_info"}, name="payment_info"),
     path("plan-du-site/", views.static_page_view, {"page_key": "sitemap"}, name="sitemap"),
+    path("compte/mes-ventes/", views.seller_lots_view, name="seller_lots"),
+    path("compte/mes-ventes/nouveau-lot/", views.seller_lot_create_view, name="seller_lot_create"),
+    path("compte/mes-ventes/<str:lot_code>/modifier/", views.seller_lot_edit_view, name="seller_lot_edit"),
 ]

@@ -22,8 +22,16 @@
     </div>
 
     <div class="flex items-center gap-2.5 self-start sm:self-center">
-      {% if lot.is_open_for_bidding %}
+      {% if lot.status == 'ENDING_SOON' and lot.is_open_for_bidding %}
+        {% include "partials/components/badge.html" with label="Clôture imminente" tone="amber" dot=True %}
+      {% elif lot.is_open_for_bidding %}
         {% include "partials/components/badge.html" with label="Enchère en direct" tone="green" dot=True %}
+      {% elif lot.status == 'UPCOMING' %}
+        {% include "partials/components/badge.html" with label="À venir" tone="blue" dot=True %}
+      {% elif lot.status == 'SOLD' or lot.status == 'PAID' %}
+        {% include "partials/components/badge.html" with label=lot.get_status_display tone="green" dot=True %}
+      {% elif lot.status == 'UNSOLD' %}
+        {% include "partials/components/badge.html" with label="Infructueux" tone="red" dot=True %}
       {% else %}
         {% include "partials/components/badge.html" with label=lot.get_status_display tone="slate" dot=True %}
       {% endif %}
@@ -315,6 +323,73 @@
                 </button>
               </form>
             {% endif %}
+
+            <!-- Automatic Bidding (Auto-Bid) Agent Panel -->
+            <div x-data="{
+                   autoOpen: {% if user_auto_bid %}true{% else %}false{% endif %},
+                   maxBid: {{ user_auto_bid.max_amount|default:lot.next_minimum_bid|floatformat:0 }},
+                   get maxCaution() { return Math.round((Number(this.maxBid) || 0) * {{ lot.deposit_percent|floatformat:0 }} / 100); }
+                 }"
+                 class="mt-5 pt-5 border-t border-slate-100">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" @click="autoOpen = !autoOpen"
+                        class="flex items-center gap-2 text-xs font-bold text-[#0A1628] hover:text-emerald-700 transition">
+                  <span>🤖 Agent Auto-Bid</span>
+                  {% if user_auto_bid and user_auto_bid.is_active %}
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Actif</span>
+                  {% elif user_auto_bid and not user_auto_bid.is_active %}
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Inactif</span>
+                  {% endif %}
+                </button>
+                <button type="button" @click="autoOpen = !autoOpen" class="text-[11px] font-semibold text-slate-500 hover:text-[#0A1628]">
+                  <span x-text="autoOpen ? 'Masquer ▲' : 'Configurer ▼'"></span>
+                </button>
+              </div>
+
+              {% if user_auto_bid and user_auto_bid.is_active %}
+                <div class="mt-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-emerald-900">Plafond actif : <span class="font-mono-code">{{ user_auto_bid.max_amount|format_mad }} MAD</span></div>
+                    <div class="text-[11px] text-emerald-700">Surenchérit automatiquement par pas de +{{ lot.min_increment|format_mad }} MAD.</div>
+                  </div>
+                  <form method="post" action="{% url 'disable_auto_bid' lot.lot_code %}">
+                    {% csrf_token %}
+                    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-bold text-slate-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+                      Désactiver
+                    </button>
+                  </form>
+                </div>
+              {% elif user_auto_bid and user_auto_bid.exceeded_notified %}
+                <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  ⚠ Votre plafond précédent (<strong class="font-mono-code">{{ user_auto_bid.max_amount|format_mad }} MAD</strong>) a été dépassé. Saisissez un nouveau plafond pour réactiver.
+                </div>
+              {% endif %}
+
+              <form x-show="autoOpen" x-cloak method="post" action="{% url 'configure_auto_bid' lot.lot_code %}" class="mt-3 space-y-3 bg-[#F8FAFC] p-3.5 rounded-xl border border-slate-200/80">
+                {% csrf_token %}
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                  Définissez votre plafond maximum. L'agent misera le minimum requis (+{{ lot.min_increment|format_mad }} MAD) dès qu'un participant vous dépasse, sans jamais excéder votre limite.
+                </p>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Plafond maximum (MAD)</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">MAD</span>
+                    <input type="number" name="max_amount" x-model="maxBid"
+                           min="{% if lot.winner_id == request.user.id %}{{ lot.current_price|floatformat:0 }}{% else %}{{ lot.next_minimum_bid|floatformat:0 }}{% endif %}"
+                           step="{{ lot.min_increment|floatformat:0 }}" required
+                           class="w-full pl-12 pr-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-bold text-sm text-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#0A1628]" />
+                  </div>
+                  <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>Caution max ({{ lot.deposit_percent|floatformat:0 }}%) :</span>
+                    <span class="font-mono-code font-semibold text-slate-600" x-text="window.formatMAD(maxCaution) + ' MAD'"></span>
+                  </div>
+                </div>
+                <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-lg bg-[#15243D] hover:bg-[#0A1628] text-white text-xs font-bold transition">
+                  {% if user_auto_bid and user_auto_bid.is_active %}Mettre à jour le plafond Auto-Bid{% else %}Activer l'Agent Auto-Bid{% endif %}
+                </button>
+              </form>
+            </div>
           {% else %}
             <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-600">
               Cette enchère est actuellement <strong>{{ lot.get_status_display }}</strong>.
@@ -332,27 +407,14 @@
             <span id="detail-bid-count" class="text-xs font-semibold text-slate-400">{{ lot.bid_count }} Mises</span>
           </div>
 
-          <div id="detail-bid-history" class="space-y-2.5">
-            {% for b in bids %}
-              <div class="flex items-center justify-between p-3 rounded-xl border {% if b.is_winning %}border-emerald-200 bg-emerald-50/40{% else %}border-slate-100 bg-slate-50/60{% endif %}">
-                <div class="flex items-center gap-3">
-                  <span class="px-2 py-1 rounded text-[10px] font-bold {% if b.bidder_id == request.user.id %}bg-[#0A1628] text-white{% else %}bg-slate-200 text-slate-600{% endif %}">
-                    {% if b.bidder_id == request.user.id %}VOUS{% else %}Autre{% endif %}
-                  </span>
-                  <div>
-                    <div class="text-sm font-mono-code font-bold text-[#0A1628]">{{ b.amount|format_mad }} MAD</div>
-                    <div class="text-[11px] text-slate-400">{{ b.created_at|date:"H:i:s" }}</div>
-                  </div>
-                </div>
-                {% if b.is_winning %}
-                  <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">Gagnant</span>
-                {% else %}
-                  <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-500 text-[10px] font-bold uppercase">Dépassé</span>
-                {% endif %}
-              </div>
-            {% empty %}
-              <div class="text-center py-4 text-xs text-slate-400">Aucune offre placée pour le moment. Soyez le premier à enchérir.</div>
-            {% endfor %}
+          <div id="detail-bid-history"
+               {% if lot.is_open_for_bidding %}
+                 hx-get="{% url 'lot_live_state' lot.lot_code %}"
+                 hx-trigger="every 20s"
+                 hx-swap="innerHTML"
+               {% endif %}
+               class="space-y-2.5">
+            {% include "bids/partials/bid_history_rows.html" %}
           </div>
         </div>
       {% endif %}
@@ -367,13 +429,51 @@
     const lotCode = encodeURIComponent("{{ lot.lot_code }}");
     const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
     try {
+      const currentUserId = {{ request.user.id|default:"null" }};
       const ws = new WebSocket(proto + window.location.host + '/ws/lots/' + lotCode + '/');
       ws.onmessage = function (e) {
         const data = JSON.parse(e.data);
         const priceEl = document.getElementById('detail-current-price');
         const countEl = document.getElementById('detail-bid-count');
+        const historyEl = document.getElementById('detail-bid-history');
         if (priceEl) priceEl.textContent = window.formatMAD(data.current_price);
         if (countEl) countEl.textContent = data.bid_count + ' Mises';
+
+        if (historyEl && data.bidder_name) {
+          historyEl.querySelectorAll('.js-bid-row').forEach((row) => {
+            row.classList.remove('border-emerald-200', 'bg-emerald-50/40');
+            row.classList.add('border-slate-100', 'bg-slate-50/60');
+            const badge = row.querySelector('.js-bid-status');
+            if (badge) {
+              badge.textContent = 'Dépassé';
+              badge.className = 'js-bid-status px-2 py-0.5 rounded bg-slate-200/70 text-slate-500 text-[10px] font-bold uppercase shrink-0';
+            }
+          });
+          const isMe = currentUserId && Number(data.bidder_id) === Number(currentUserId);
+          const initial = data.bidder_name.charAt(0).toUpperCase();
+          const rowHtml = `
+            <div class="js-bid-row flex items-center justify-between p-3 rounded-xl border border-emerald-200 bg-emerald-50/40">
+              <div class="flex items-center gap-3 min-w-0">
+                ${isMe
+                  ? '<span class="px-2 py-1 rounded text-[10px] font-bold bg-[#0A1628] text-white shrink-0">VOUS</span>'
+                  : `<span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">${initial}</span>`}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0A1628] truncate"></div>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-sm font-mono-code font-bold text-[#0A1628]">${window.formatMAD(data.current_price)} MAD</span>
+                    <span class="text-[11px] text-slate-400">• ${data.created_at || ''}</span>
+                    ${data.is_auto ? '<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold uppercase">Auto</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <span class="js-bid-status px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase shrink-0">Gagnant</span>
+            </div>`;
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = rowHtml;
+          wrapper.querySelector('.text-xs.font-bold').textContent = data.bidder_name;
+          historyEl.prepend(wrapper.firstElementChild);
+        }
+
         if (window.showToast) {
           window.showToast(`Nouvelle offre sur {{ lot.lot_code }} : ${window.formatMAD(data.current_price)} MAD`, 'info');
         }

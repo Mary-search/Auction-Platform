@@ -1,0 +1,94 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load auction_tags %}
+
+{% block title %}Mes ventes & Lots — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+    <div>
+      <h1 class="text-xl font-extrabold text-[#0A1628]">Mes ventes & Lots mis en ligne</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Créez et gérez vos lots d'enchères ainsi que vos demandes de mise en vente</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a href="{% url 'sale_request_create' %}" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#0A1628]">
+        + Demande officielle
+      </a>
+      <a href="{% url 'seller_lot_create' %}" class="px-4 py-2 rounded-xl bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+        + Créer un lot aux enchères
+      </a>
+    </div>
+  </div>
+
+  {% if my_lots %}
+    <div class="mt-5 space-y-4">
+      {% for lot in my_lots %}
+        <article class="rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-24 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+              {% if lot.primary_image_url %}
+                <img src="{{ lot.primary_image_url }}" alt="{{ lot.title }}" class="w-full h-full object-cover" />
+              {% else %}
+                <div class="w-full h-full flex items-center justify-center text-[10px] text-slate-400">Sans image</div>
+              {% endif %}
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-mono-code font-bold text-[#0A1628]">{{ lot.lot_code }}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10px] font-semibold text-slate-600">{{ lot.category.name }}</span>
+                {% if lot.status == 'LIVE' or lot.status == 'ENDING_SOON' %}
+                  {% include "partials/components/badge.html" with label="En direct" tone="green" dot=True %}
+                {% elif lot.status == 'SOLD' or lot.status == 'PAID' %}
+                  {% include "partials/components/badge.html" with label=lot.get_status_display tone="green" dot=True %}
+                {% elif lot.status == 'DRAFT' %}
+                  {% include "partials/components/badge.html" with label="Brouillon" tone="slate" %}
+                {% else %}
+                  {% include "partials/components/badge.html" with label=lot.get_status_display tone="amber" %}
+                {% endif %}
+              </div>
+              <a href="{% url 'lot_detail' lot.lot_code %}" class="mt-1 block text-sm font-bold text-[#0A1628] hover:text-emerald-700 truncate">
+                {{ lot.title }}
+              </a>
+              <div class="text-xs text-slate-500 mt-0.5">
+                Mise à prix : <strong class="font-mono-code text-[#0A1628]">{{ lot.starting_price|format_mad }} MAD</strong>
+                • Actuel : <strong class="font-mono-code text-emerald-700">{{ lot.display_price|format_mad }} MAD</strong>
+                ({{ lot.bid_count }} offres)
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <a href="{% url 'lot_detail' lot.lot_code %}" class="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              Voir
+            </a>
+            <a href="{% url 'seller_lot_edit' lot.lot_code %}" class="px-3.5 py-2 rounded-lg bg-[#0A1628] hover:bg-[#15243D] text-white text-xs font-bold">
+              Modifier
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-6">
+      {% include "partials/components/empty_state.html" with title="Aucun lot créé" subtitle="Publiez un lot aux enchères avec photos, mise à prix, prix de réserve et durée." cta_url="/compte/mes-ventes/nouveau-lot/" cta_label="Créer mon premier lot" %}
+    </div>
+  {% endif %}
+</div>
+
+{% if my_requests %}
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+    <h2 class="text-sm font-bold text-[#0A1628] uppercase tracking-wider mb-4">Mes demandes de mise en vente</h2>
+    <div class="divide-y divide-slate-100 text-xs">
+      {% for req in my_requests %}
+        <div class="py-3 flex items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-[#0A1628]">{{ req.dossier_reference }} — {{ req.legal_source }}</div>
+            <div class="text-slate-500">{{ req.target_administration }} • {{ req.created_at|date:"d/m/Y" }}</div>
+          </div>
+          {% include "partials/components/badge.html" with label=req.get_status_display tone="blue" %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

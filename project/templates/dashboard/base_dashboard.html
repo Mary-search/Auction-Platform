@@ -57,6 +57,10 @@
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'watchlist' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
           <span>♡</span><span>Favoris</span>
         </a>
+        <a href="{% url 'seller_lots' %}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {% if dash_nav == 'seller' %}bg-[#0A1628] text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-[#0A1628]{% endif %}">
+          <span>🏷</span><span>Mes ventes & Lots</span>
+        </a>
       </nav>
 
       <div class="mt-8 pt-4 border-t border-slate-100 space-y-1 text-xs font-semibold">

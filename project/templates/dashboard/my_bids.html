@@ -1,0 +1,81 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load auction_tags %}
+
+{% block title %}Mes Offres — Domaine de l'État{% endblock %}
+
+{% block dashboard_content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+    <div>
+      <h1 class="text-xl font-extrabold text-[#0A1628]">Mes Offres</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Suivi complet de vos participations aux enchères publiques</p>
+    </div>
+    <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+      <a href="?state=all" class="px-3 py-1.5 rounded-lg {% if filter_state == 'all' %}bg-[#0A1628] text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Toutes</a>
+      <a href="?state=live" class="px-3 py-1.5 rounded-lg {% if filter_state == 'live' %}bg-[#0A1628] text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">En cours</a>
+      <a href="?state=winning" class="px-3 py-1.5 rounded-lg {% if filter_state == 'winning' %}bg-emerald-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Vous menez</a>
+      <a href="?state=outbid" class="px-3 py-1.5 rounded-lg {% if filter_state == 'outbid' %}bg-amber-500 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Surpassé</a>
+      <a href="?state=closed" class="px-3 py-1.5 rounded-lg {% if filter_state == 'closed' %}bg-[#0A1628] text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Clôturées</a>
+    </div>
+  </div>
+
+  {% if rows %}
+    <div class="mt-5 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400">
+            <th class="py-3 pr-4">Lot</th>
+            <th class="py-3 px-4">Votre meilleure offre</th>
+            <th class="py-3 px-4">Offre actuelle</th>
+            <th class="py-3 px-4">Statut</th>
+            <th class="py-3 pl-4 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in rows %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 pr-4">
+                <a href="{% url 'lot_detail' row.lot.lot_code %}" class="font-bold text-[#0A1628] hover:text-emerald-700 block">{{ row.lot.title }}</a>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="font-mono-code text-[11px] text-slate-400">{{ row.lot.lot_code }}</span>
+                  {% if row.auto_bid and row.auto_bid.is_active %}
+                    <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">Auto-Bid max {{ row.auto_bid.max_amount|format_mad }}</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td class="py-3.5 px-4 font-mono-code font-bold text-[#0A1628]">{{ row.user_best|format_mad }} MAD</td>
+              <td class="py-3.5 px-4 font-mono-code font-bold text-slate-700">{{ row.lot.display_price|format_mad }} MAD</td>
+              <td class="py-3.5 px-4">
+                {% if row.is_open %}
+                  {% if row.is_leading %}
+                    {% include "partials/components/badge.html" with label="Vous menez" tone="green" dot=True %}
+                  {% else %}
+                    {% include "partials/components/badge.html" with label="Surpassé" tone="amber" dot=True %}
+                  {% endif %}
+                {% elif row.lot.status == 'SOLD' or row.lot.status == 'PAID' %}
+                  {% if row.is_leading %}
+                    {% include "partials/components/badge.html" with label="Remporté" tone="green" dot=True %}
+                  {% else %}
+                    {% include "partials/components/badge.html" with label="Non retenu" tone="slate" %}
+                  {% endif %}
+                {% else %}
+                  {% include "partials/components/badge.html" with label=row.lot.get_status_display tone="slate" %}
+                {% endif %}
+              </td>
+              <td class="py-3.5 pl-4 text-right">
+                <a href="{% url 'lot_detail' row.lot.lot_code %}" class="inline-flex px-3 py-1.5 rounded-lg bg-[#0A1628] hover:bg-[#15243D] text-white font-semibold">
+                  {% if row.is_open and not row.is_leading %}Renchérir{% else %}Consulter{% endif %}
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="mt-6">
+      {% include "partials/components/empty_state.html" with title="Aucune offre trouvée" subtitle="Aucune enchère ne correspond à ce filtre pour le moment." cta_url="/lots/" cta_label="Explorer le catalogue" %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
